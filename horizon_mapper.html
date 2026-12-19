@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>HorizonMapper - Mapeador de Horizonte Astronómico</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter y JetBrains Mono para telemetría -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        astro: {
+                            bg: '#06080f',
+                            card: '#0f1626',
+                            border: '#1e293b',
+                            accent: '#ef4444', // Rojo visión nocturna suave
+                            cyan: '#38bdf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Evitar rebote de scroll en móviles */
+        html, body {
+            overscroll-behavior: none;
+            touch-action: manipulation;
+            background-color: #06080f;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Animación sutil para el punto de mira */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .reticle-pulse {
+            animation: pulse-ring 3s infinite ease-in-out;
+        }
+        /* Estilo personalizado para sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ef4444;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col font-sans bg-astro-bg text-slate-100">
+
+    <!-- BARRA SUPERIOR DE TELEMETRÍA -->
+    <header class="z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400">
+                <!-- Icono Horizonte / Estrella -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 17l4-4 4 3 5-6 5 7M12 3v2m6.364 1.636l-1.414 1.414M5.636 6.636l1.414 1.414"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-none">HorizonMapper</h1>
+                <span id="status-badge" class="text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                    Iniciando...
+                </span>
+            </div>
+        </div>
+
+        <!-- Botones de Navegación / Modo -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-sim" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
+                Simulador
+            </button>
+            <button id="btn-open-map" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-950/50 flex items-center gap-1.5 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                </svg>
+                <span>Mapa (<span id="point-count-badge">0</span>)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL AR (CÁMARA + OVERLAY CANVAS) -->
+    <main id="ar-viewport" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+        <!-- Vídeo de Cámara Trasera -->
+        <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+
+        <!-- Fondo Simulado (visible cuando no hay cámara activa) -->
+        <div id="sim-backdrop" class="hidden absolute inset-0 bg-gradient-to-b from-[#040711] via-[#0c1428] to-[#1a1016]">
+            <!-- Estrellas decorativas en modo simulador -->
+            <div class="absolute inset-0 opacity-40" style="background-image: radial-gradient(white 1px, transparent 0); background-size: 40px 40px;"></div>
+        </div>
+
+        <!-- Canvas AR donde se proyecta el horizonte, línea 0° y puntos -->
+        <canvas id="ar-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+        <!-- RETÍCULA CENTRAL FIJA (PUNTO DE MIRA) -->
+        <div class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
+            <div class="relative flex items-center justify-center">
+                <!-- Anillo exterior -->
+                <div class="w-16 h-16 rounded-full border border-red-500/60 reticle-pulse"></div>
+                <!-- Cruz central -->
+                <div class="absolute w-6 h-[1.5px] bg-red-500"></div>
+                <div class="absolute h-6 w-[1.5px] bg-red-500"></div>
+                <div class="absolute w-1.5 h-1.5 rounded-full bg-white shadow"></div>
+
+                <!-- Etiqueta flotante de coordenadas en tiempo real -->
+                <div class="absolute top-10 whitespace-nowrap bg-slate-950/85 backdrop-blur-sm border border-red-500/40 rounded-lg px-2.5 py-1 text-center shadow-xl">
+                    <div class="font-mono text-xs font-bold text-red-400">
+                        AZ <span id="hud-az">000.0</span>° <span id="hud-cardinal" class="text-slate-300">(N)</span>
+                    </div>
+                    <div class="font-mono text-xs font-bold text-sky-400">
+                        ALT <span id="hud-alt">+00.0</span>°
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AVISO / BANNER DE PERMISOS O MODO SIMULACIÓN -->
+        <div id="alert-banner" class="hidden absolute top-3 left-3 right-3 z-30 bg-amber-950/90 backdrop-blur-md border border-amber-500/50 rounded-xl p-3 text-xs text-amber-100 shadow-xl flex items-start justify-between gap-2">
+            <div class="flex-1">
+                <p id="alert-banner-title" class="font-semibold text-amber-300">Modo Simulación Activo</p>
+                <p id="alert-banner-desc" class="mt-0.5 text-amber-100/90 leading-relaxed">
+                    No se detectaron sensores o cámara (requiere HTTPS en móvil). Arrastra la pantalla o usa los controles inferiores para simular el giro.
+                </p>
+            </div>
+            <button id="btn-retry-sensors" class="shrink-0 px-2.5 py-1.5 bg-amber-500 text-slate-950 font-semibold rounded-lg text-xs">
+                Activar Sensores
+            </button>
+        </div>
+
+        <!-- PANEL FLOTANTE DE CALIBRACIÓN RÁPIDA DE BRÚJULA (OFFSET) -->
+        <div id="offset-drawer" class="hidden absolute bottom-3 left-3 right-3 z-30 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-200">Ajuste fino de Brújula (Desvío magnético)</span>
+                <button id="btn-close-offset" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Listo</button>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-3">Si las barandillas metálicas desvían el Norte, ajusta el desfase:</p>
+            <div class="flex items-center gap-3">
+                <button id="btn-offset-minus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-bold text-lg flex items-center justify-center">-1°</button>
+                <div class="flex-1 text-center">
+                    <span class="font-mono text-base font-bold text-red-400" id="offset-value-display">0°</span>
+                    <input id="offset-slider" type="range" min="-45" max="45" value="0" class="w-full mt-1">
+                </div>
+                <button id="btn-offset-plus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-bold text-lg flex items-center justify-center">+1°</button>
+            </div>
+        </div>
+
+        <!-- CONTROLES DEL SIMULADOR (VISIBLE SOLO EN MODO SIMULACIÓN) -->
+        <div id="sim-controls" class="hidden absolute bottom-3 left-3 right-3 z-20 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 shadow-xl">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                <span>Simulador de Orientación (o arrastra el fondo)</span>
+                <button id="btn-load-demo" class="text-sky-400 hover:underline font-medium">Cargar terraza de ejemplo</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                        <span class="text-slate-400">Azimut</span>
+                        <span id="sim-az-val" class="text-red-400 font-bold">180°</span>
+                    </div>
+                    <input id="sim-az-slider" type="range" min="0" max="359" value="180" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                        <span class="text-slate-400">Altitud</span>
+                        <span id="sim-alt-val" class="text-sky-400 font-bold">15°</span>
+                    </div>
+                    <input id="sim-alt-slider" type="range" min="-15" max="85" value="15" class="w-full">
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE CAPTURA -->
+    <footer class="z-30 bg-slate-950 border-t border-slate-800/90 px-4 py-3 shrink-0">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <!-- Botón Calibrar Brújula -->
+            <button id="btn-open-offset" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95" title="Calibrar Brújula">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span class="text-[10px] mt-0.5 font-medium">Brújula</span>
+            </button>
+
+            <!-- BOTÓN PRINCIPAL: MARCAR PUNTO -->
+            <button id="btn-capture-point" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-base shadow-lg shadow-red-950/60 border border-red-400/30 flex items-center justify-center gap-2 transition active:scale-95">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>Marcar Punto</span>
+            </button>
+
+            <!-- Botón Deshacer -->
+            <button id="btn-undo-point" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95 disabled:opacity-40" title="Deshacer último punto">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                </svg>
+                <span class="text-[10px] mt-0.5 font-medium">Deshacer</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL: MAPA POLAR, TABLA DE PUNTOS Y EXPORTACIÓN -->
+    <div id="map-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-lg flex flex-col">
+        <!-- Cabecera Modal -->
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div>
+                <h2 class="text-base font-bold text-white">Perfil de Horizonte y Exportación</h2>
+                <p class="text-xs text-slate-400">Vista cenital 360° de tu terraza</p>
+            </div>
+            <button id="btn-close-map" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Contenido desplazable del Modal -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-5 max-w-2xl mx-auto w-full">
+            
+            <!-- Tarjeta del Gráfico Polar -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Proyección Polar (Cenit al centro)</span>
+                    <span id="sky-visibility-stat" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                        Cielo despejado: 100%
+                    </span>
+                </div>
+                
+                <div class="relative w-full max-w-[300px] aspect-square my-2">
+                    <canvas id="polar-canvas" class="w-full h-full"></canvas>
+                </div>
+
+                <div class="flex items-center gap-4 text-[11px] text-slate-400 mt-1">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500/40 border border-red-500"></span> Obstáculos (Edificios/Árboles)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500/20 border border-sky-400"></span> Cielo visible</span>
+                </div>
+            </div>
+
+            <!-- Botones de Exportación Directa -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <h3 class="text-sm font-semibold text-white">Exportar para Software Astronómico</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Genera un archivo de perfil poligonal estándar (<code class="text-slate-200">Azimut Altitud</code> ordenado de 0° a 360°) compatible con <strong>Stellarium</strong>, <strong>N.I.N.A.</strong>, <strong>KStars</strong> y <strong>Cartes du Ciel</strong>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button id="btn-download-txt" class="py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Descargar horizon.txt</span>
+                    </button>
+                    <button id="btn-copy-data" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                        </svg>
+                        <span>Copiar coordenadas</span>
+                    </button>
+                </div>
+
+                <!-- Instrucciones Stellarium -->
+                <details class="pt-2 text-xs text-slate-400 border-t border-slate-800/80">
+                    <summary class="cursor-pointer font-medium text-slate-300 hover:text-white">¿Cómo importar esto en Stellarium?</summary>
+                    <ol class="list-decimal list-inside space-y-1.5 mt-2 text-slate-400 leading-relaxed">
+                        <li>Crea una carpeta llamada <code class="text-slate-200">mi_terraza</code> y guarda dentro el archivo descargado <code class="text-slate-200">horizon.txt</code>.</li>
+                        <li>Crea un archivo de texto llamado <code class="text-slate-200">landscape.ini</code> en esa misma carpeta con estas 5 líneas:<br>
+                            <pre class="bg-slate-950 p-2 rounded-lg mt-1 font-mono text-[11px] text-sky-300 overflow-x-auto">[landscape]
+name = Mi Terraza
+type = polygonal
+polygonal_horizon_list = horizon.txt
+ground_color = 0.15,0.12,0.12</pre>
+                        </li>
+                        <li>Comprime ambos archivos en un <code class="text-slate-200">.zip</code> y cárgalo en Stellarium desde <em>Ventana de configuración (F2) → Paisajes → Añadir/importar paisaje</em>.</li>
+                    </ol>
+                </details>
+            </div>
+
+            <!-- Lista de Puntos Registrados -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-semibold text-white">Puntos Registrados (<span id="table-point-count">0</span>)</h3>
+                    <button id="btn-clear-all" class="text-xs text-red-400 hover:text-red-300 font-medium px-2.5 py-1 rounded-lg bg-red-950/40 border border-red-500/20">
+                        Limpiar todo
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto max-h-60 overflow-y-auto rounded-xl border border-slate-800">
+                    <table class="w-full text-left border-collapse text-xs font-mono">
+                        <thead class="bg-slate-950 text-slate-400 sticky top-0">
+                            <tr>
+                                <th class="py-2 px-3">Azimut (°)</th>
+                                <th class="py-2 px-3">Altitud (°)</th>
+                                <th class="py-2 px-3">Rumbo</th>
+                                <th class="py-2 px-3 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="points-table-body" class="divide-y divide-slate-800/80 text-slate-200">
+                            <!-- Filas dinámicas -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIÓN RÁPIDA (Sustituye alert()) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/95 border border-slate-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">Punto guardado</span>
+    </div>
+
+    <!-- LÓGICA DE LA APLICACIÓN -->
+    <script>
+        /**
+         * ESTADO GLOBAL DE LA APLICACIÓN
+         */
+        const state = {
+            points: [],             // Array de objetos { id, az, alt }
+            currentAz: 180,         // Azimut actual suavizado (0 - 360)
+            currentAlt: 15,         // Altitud actual suavizada (-90 a +90)
+            rawAz: 180,             // Azimut crudo del sensor
+            rawAlt: 15,             // Altitud cruda del sensor
+            compassOffset: 0,       // Ajuste manual en grados (-45 a +45)
+            isSimMode: false,       // Modo simulación (sin sensores o escritorio)
+            hasSensorData: false,   // Indica si hemos recibido eventos reales
+            cameraActive: false,    // Indica si el stream de vídeo está activo
+            fovHorizontal: 60,      // Campo de visión horizontal aproximado de cámara móvil (°)
+            fovVertical: 45,        // Campo de visión vertical aproximado (°)
+        };
+
+        // Clave para persistencia local
+        const STORAGE_KEY = 'horizon_mapper_points_v1';
+
+        // Referencias DOM
+        const dom = {
+            video: document.getElementById('camera-video'),
+            simBackdrop: document.getElementById('sim-backdrop'),
+            arCanvas: document.getElementById('ar-canvas'),
+            polarCanvas: document.getElementById('polar-canvas'),
+            hudAz: document.getElementById('hud-az'),
+            hudCardinal: document.getElementById('hud-cardinal'),
+            hudAlt: document.getElementById('hud-alt'),
+            statusBadge: document.getElementById('status-badge'),
+            pointCountBadge: document.getElementById('point-count-badge'),
+            alertBanner: document.getElementById('alert-banner'),
+            alertTitle: document.getElementById('alert-banner-title'),
+            alertDesc: document.getElementById('alert-banner-desc'),
+            simControls: document.getElementById('sim-controls'),
+            simAzSlider: document.getElementById('sim-az-slider'),
+            simAltSlider: document.getElementById('sim-alt-slider'),
+            simAzVal: document.getElementById('sim-az-val'),
+            simAltVal: document.getElementById('sim-alt-val'),
+            offsetDrawer: document.getElementById('offset-drawer'),
+            offsetSlider: document.getElementById('offset-slider'),
+            offsetDisplay: document.getElementById('offset-value-display'),
+            mapModal: document.getElementById('map-modal'),
+            pointsTableBody: document.getElementById('points-table-body'),
+            tablePointCount: document.getElementById('table-point-count'),
+            skyVisibilityStat: document.getElementById('sky-visibility-stat'),
+            toast: document.getElementById('toast'),
+            toastMsg: document.getElementById('toast-msg'),
+        };
+
+        /**
+         * UTILIDADES MATEMÁTICAS Y DE FORMATO
+         */
+        function normalizeAzimuth(deg) {
+            return ((deg % 360) + 360) % 360;
+        }
+
+        // Diferencia angular más corta entre dos ángulos (-180 a +180)
+        function angleDiff(target, current) {
+            let diff = (target - current + 540) % 360 - 180;
+            return diff;
+        }
+
+        function getCardinalDirection(az) {
+            const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+            const index = Math.round(normalizeAzimuth(az) / 22.5) % 16;
+            return dirs[index];
+        }
+
+        let toastTimeout = null;
+        function showToast(message) {
+            dom.toastMsg.textContent = message;
+            dom.toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                dom.toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        /**
+         * PERSISTENCIA EN LOCALSTORAGE
+         */
+        function savePoints() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.points));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage:', e);
+            }
+            updatePointCounters();
+        }
+
+        function loadSavedPoints() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        state.points = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Error cargando puntos guardados:', e);
+            }
+            updatePointCounters();
+        }
+
+        function updatePointCounters() {
+            dom.pointCountBadge.textContent = state.points.length;
+            dom.tablePointCount.textContent = state.points.length;
+            document.getElementById('btn-undo-point').disabled = state.points.length === 0;
+        }
+
+        /**
+         * INICIALIZACIÓN DE CÁMARA TRASERA
+         */
+        async function initCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                enableSimulationMode('Cámara no disponible en este navegador o contexto sin HTTPS.');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                });
+                dom.video.srcObject = stream;
+                state.cameraActive = true;
+                dom.simBackdrop.classList.add('hidden');
+                dom.video.classList.remove('hidden');
+                updateStatusBadge();
+            } catch (err) {
+                console.warn('No se pudo acceder a la cámara trasera:', err);
+                state.cameraActive = false;
+                dom.video.classList.add('hidden');
+                dom.simBackdrop.classList.remove('hidden');
+                enableSimulationMode('Sin acceso a cámara (permiso denegado o falta HTTPS). Usando vista simulada.');
+            }
+        }
+
+        /**
+         * LECTURA DE SENSORES DE ORIENTACIÓN (BRÚJULA Y GIROSCOPIO)
+         * Calculado para sostener el teléfono en vertical (portrait) apuntando al horizonte.
+         */
+        function handleOrientation(event) {
+            if (state.isSimMode) return;
+
+            // En Android Chrome, 'deviceorientationabsolute' entrega alpha relativo al Norte real/magnético
+            let alpha = event.alpha; // 0-360 rotación eje Z
+            let beta = event.beta;   // -180 a 180 inclinación adelante/atrás
+            let gamma = event.gamma; // -90 a 90 inclinación izquierda/derecha
+
+            if (alpha === null || beta === null) return;
+
+            state.hasSensorData = true;
+            dom.alertBanner.classList.add('hidden');
+
+            // Cálculo robusto de Azimut y Altitud cuando el móvil está vertical apuntando con la cámara trasera:
+            // Cuando el teléfono está vertical frente a nosotros, beta es ~90°.
+            // Altitud = beta - 90 (si beta=90° -> alt=0° horizonte; si beta=135° mirando arriba -> alt=+45°).
+            let alt = beta - 90;
+            // Limitar entre -90° y +90°
+            alt = Math.max(-90, Math.min(90, alt));
+
+            // Azimut en navegador móvil:
+            // En Android con deviceorientationabsolute, compass heading = 360 - alpha
+            let heading = event.webkitCompassHeading !== undefined 
+                ? event.webkitCompassHeading 
+                : (360 - alpha);
+
+            // Ajuste por orientación de pantalla (portrait vs landscape)
+            const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+            heading = normalizeAzimuth(heading + screenAngle);
+
+            state.rawAz = heading;
+            state.rawAlt = alt;
+            updateStatusBadge();
+        }
+
+        function initSensors() {
+            // Priorizar orientación absoluta (con magnetómetro) en Android
+            if ('ondeviceorientationabsolute' in window) {
+                window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            } else if ('ondeviceorientation' in window) {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+            }
+
+            // Si tras 1.8 segundos no llegan datos reales (ej. PC de escritorio), activar modo simulador
+            setTimeout(() => {
+                if (!state.hasSensorData && !state.isSimMode) {
+                    enableSimulationMode('No se detectaron sensores de brújula/giroscopio (normal en PC). Modo simulador activado.');
+                }
+            }, 1800);
+        }
+
+        function enableSimulationMode(reasonText) {
+            state.isSimMode = true;
+            dom.simControls.classList.remove('hidden');
+            if (!state.cameraActive) {
+                dom.simBackdrop.classList.remove('hidden');
+            }
+            if (reasonText) {
+                dom.alertDesc.textContent = reasonText;
+                dom.alertBanner.classList.remove('hidden');
+            }
+            state.rawAz = parseFloat(dom.simAzSlider.value);
+            state.rawAlt = parseFloat(dom.simAltSlider.value);
+            updateStatusBadge();
+        }
+
+        function disableSimulationMode() {
+            state.isSimMode = false;
+            dom.simControls.classList.add('hidden');
+            dom.alertBanner.classList.add('hidden');
+            if (state.cameraActive) {
+                dom.simBackdrop.classList.add('hidden');
+            }
+            updateStatusBadge();
+        }
+
+        function updateStatusBadge() {
+            if (state.isSimMode) {
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Modo Simulador`;
+                dom.statusBadge.className = 'text-[10px] font-mono text-amber-400 flex items-center gap-1 mt-0.5';
+            } else if (state.hasSensorData && state.cameraActive) {
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> Cámara + Brújula AR`;
+                dom.statusBadge.className = 'text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5';
+            } else {
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span> Sensores activos`;
+                dom.statusBadge.className = 'text-[10px] font-mono text-sky-400 flex items-center gap-1 mt-0.5';
+            }
+        }
+
+        /**
+         * GESTIÓN DE PUNTOS CAPTURADOS
+         */
+        function captureCurrentPoint() {
+            const az = parseFloat(normalizeAzimuth(state.currentAz).toFixed(1));
+            const alt = parseFloat(Math.max(0, state.currentAlt).toFixed(1)); // En astronomía el horizonte útil suele ser >= 0° (o permitir negativos si se desea, aquí permitimos desde -5°)
+            const finalAlt = parseFloat(state.currentAlt.toFixed(1));
+
+            state.points.push({
+                id: Date.now() + Math.random(),
+                az: az,
+                alt: finalAlt
+            });
+
+            savePoints();
+            showToast(`Punto marcado: Az ${az}° / Alt ${finalAlt}°`);
+            
+            // Vibración háptica breve en Android si está disponible
+            if (navigator.vibrate) {
+                navigator.vibrate(35);
+            }
+        }
+
+        function undoLastPoint() {
+            if (state.points.length === 0) return;
+            const removed = state.points.pop();
+            savePoints();
+            showToast(`Eliminado punto (${removed.az}°, ${removed.alt}°)`);
+        }
+
+        function deletePointById(id) {
+            state.points = state.points.filter(p => p.id !== id);
+            savePoints();
+            renderPointsTable();
+            drawPolarChart();
+        }
+
+        function getSortedPoints() {
+            return [...state.points].sort((a, b) => a.az - b.az);
+        }
+
+        function loadDemoTerrace() {
+            // Simula una terraza urbana con un edificio alto al Norte-Este, árboles al Sur y vista despejada al Oeste
+            state.points = [
+                { id: 1, az: 0, alt: 22.0 },
+                { id: 2, az: 25, alt: 34.5 },
+                { id: 3, az: 55, alt: 36.0 },
+                { id: 4, az: 80, alt: 18.5 },
+                { id: 5, az: 115, alt: 12.0 },
+                { id: 6, az: 150, alt: 24.0 },
+                { id: 7, az: 180, alt: 26.5 },
+                { id: 8, az: 215, alt: 14.0 },
+                { id: 9, az: 250, alt: 6.5 },
+                { id: 10, az: 285, alt: 5.0 },
+                { id: 11, az: 320, alt: 11.5 },
+                { id: 12, az: 345, alt: 19.0 }
+            ];
+            savePoints();
+            showToast('Ejemplo de terraza cargado (12 puntos)');
+        }
+
+        /**
+         * BUCLE DE RENDERIZADO AR SOBRE EL CANVAS
+         */
+        function resizeCanvases() {
+            const rect = dom.arCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            dom.arCanvas.width = rect.width * dpr;
+            dom.arCanvas.height = rect.height * dpr;
+        }
+
+        function projectToScreen(targetAz, targetAlt, width, height) {
+            const dAz = angleDiff(targetAz, state.currentAz);
+            const dAlt = targetAlt - state.currentAlt;
+
+            // Escala píxeles por grado según FOV
+            const pxPerDegX = width / state.fovHorizontal;
+            const pxPerDegY = height / state.fovVertical;
+
+            const x = (width / 2) + (dAz * pxPerDegX);
+            const y = (height / 2) - (dAlt * pxPerDegY); // Y crece hacia abajo en canvas
+
+            return { x, y, dAz, dAlt };
+        }
+
+        function renderARLoop() {
+            // Suavizado exponencial (Low-pass filter) para evitar temblores de mano
+            const targetAz = normalizeAzimuth(state.rawAz + state.compassOffset);
+            const diffAz = angleDiff(targetAz, state.currentAz);
+            const smoothing = state.isSimMode ? 0.35 : 0.18;
+
+            state.currentAz = normalizeAzimuth(state.currentAz + diffAz * smoothing);
+            state.currentAlt = state.currentAlt + (state.rawAlt - state.currentAlt) * smoothing;
+
+            // Actualizar HUD numérico
+            dom.hudAz.textContent = state.currentAz.toFixed(1).padStart(5, '0');
+            dom.hudCardinal.textContent = `(${getCardinalDirection(state.currentAz)})`;
+            const altSign = state.currentAlt >= 0 ? '+' : '';
+            dom.hudAlt.textContent = `${altSign}${state.currentAlt.toFixed(1)}`;
+
+            // Dibujar en Canvas AR
+            const ctx = dom.arCanvas.getContext('2d');
+            const w = dom.arCanvas.width;
+            const h = dom.arCanvas.height;
+            const dpr = window.devicePixelRatio || 1;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. DIBUJAR LÍNEA DEL HORIZONTE REAL (0° ALTITUD) Y MARCAS CARDINALES
+            const horizonProj = projectToScreen(state.currentAz, 0, w, h);
+            if (horizonProj.y >= -50 && horizonProj.y <= h + 50) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.setLineDash([8 * dpr, 6 * dpr]);
+                ctx.lineWidth = 1.5 * dpr;
+                ctx.beginPath();
+                ctx.moveTo(0, horizonProj.y);
+                ctx.lineTo(w, horizonProj.y);
+                ctx.stroke();
+
+                // Etiqueta 0°
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+                ctx.font = `${10 * dpr}px "JetBrains Mono", monospace`;
+                ctx.fillText('HORIZONTE 0°', 12 * dpr, horizonProj.y - 6 * dpr);
+                ctx.restore();
+            }
+
+            // Marcas cardinales (N, NE, E, SE, S, SO, O, NO) sobre la línea de horizonte
+            const cardinals = [
+                { az: 0, label: 'N', major: true },
+                { az: 45, label: 'NE', major: false },
+                { az: 90, label: 'E', major: true },
+                { az: 135, label: 'SE', major: false },
+                { az: 180, label: 'S', major: true },
+                { az: 225, label: 'SO', major: false },
+                { az: 270, label: 'O', major: true },
+                { az: 315, label: 'NO', major: false }
+            ];
+
+            cardinals.forEach(c => {
+                const proj = projectToScreen(c.az, 0, w, h);
+                if (Math.abs(proj.dAz) < 45) {
+                    ctx.save();
+                    const tickY = Math.max(40 * dpr, Math.min(h - 40 * dpr, proj.y));
+                    ctx.fillStyle = c.major ? '#ef4444' : 'rgba(248, 250, 252, 0.6)';
+                    ctx.font = `bold ${(c.major ? 14 : 11) * dpr}px "Inter", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(c.label, proj.x, tickY - 10 * dpr);
+
+                    ctx.strokeStyle = c.major ? '#ef4444' : 'rgba(248, 250, 252, 0.4)';
+                    ctx.lineWidth = 2 * dpr;
+                    ctx.beginPath();
+                    ctx.moveTo(proj.x, tickY - 4 * dpr);
+                    ctx.lineTo(proj.x, tickY + 6 * dpr);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            // 2. DIBUJAR EL POLÍGONO DEL HORIZONTE CAPTURADO
+            const sorted = getSortedPoints();
+            if (sorted.length > 0) {
+                // Para dibujar segmentos continuos incluso cruzando 0°/360°, creamos segmentos locales
+                // Proyectamos cada punto individualmente y conectamos pares consecutivos cuya diferencia angular < 120°
+                ctx.save();
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 3 * dpr;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+
+                if (sorted.length >= 2) {
+                    for (let i = 0; i < sorted.length; i++) {
+                        const p1 = sorted[i];
+                        const p2 = sorted[(i + 1) % sorted.length];
+                        const span = angleDiff(p2.az, p1.az);
+
+                        // Solo conectar si el salto entre puntos es razonable (< 150°)
+                        if (Math.abs(span) < 150) {
+                            // Para evitar distorsión al cruzar 360->0, calculamos p2 relativo a p1
+                            const proj1 = projectToScreen(p1.az, p1.alt, w, h);
+                            const p2VirtualAz = p1.az + span;
+                            const dAz2 = angleDiff(p2VirtualAz, state.currentAz);
+                            // Si ambos están cerca de la vista actual
+                            if (Math.abs(proj1.dAz) < 85 || Math.abs(angleDiff(p2.az, state.currentAz)) < 85) {
+                                const pxPerDegX = w / state.fovHorizontal;
+                                const x2 = proj1.x + span * pxPerDegX;
+                                const y2 = projectToScreen(p2.az, p2.alt, w, h).y;
+
+                                // Sombreado semi-transparente debajo de la línea de obstáculo
+                                ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+                                ctx.beginPath();
+                                ctx.moveTo(proj1.x, proj1.y);
+                                ctx.lineTo(x2, y2);
+                                ctx.lineTo(x2, h);
+                                ctx.lineTo(proj1.x, h);
+                                ctx.closePath();
+                                ctx.fill();
+
+                                // Línea superior del horizonte
+                                ctx.beginPath();
+                                ctx.moveTo(proj1.x, proj1.y);
+                                ctx.lineTo(x2, y2);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                }
+
+                // Dibujar nodos (puntos marcados)
+                sorted.forEach((pt, idx) => {
+                    const proj = projectToScreen(pt.az, pt.alt, w, h);
+                    if (Math.abs(proj.dAz) < 45 && proj.y > -40 && proj.y < h + 40) {
+                        // Círculo exterior
+                        ctx.fillStyle = '#06080f';
+                        ctx.beginPath();
+                        ctx.arc(proj.x, proj.y, 6 * dpr, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Núcleo rojo
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.arc(proj.x, proj.y, 4 * dpr, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Etiqueta pequeña con altitud
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.font = `${10 * dpr}px "JetBrains Mono", monospace`;
+                        ctx.textAlign = 'center';
+                        ctx.fillText(`${pt.alt.toFixed(0)}°`, proj.x, proj.y - 10 * dpr);
+                    }
+                });
+
+                ctx.restore();
+            }
+
+            requestAnimationFrame(renderARLoop);
+        }
+
+        /**
+         * GRÁFICO POLAR (VISTA CENITAL 360° EN MODAL)
+         */
+        function drawPolarChart() {
+            const canvas = dom.polarCanvas;
+            const dpr = window.devicePixelRatio || 1;
+            const size = 300;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+
+            const ctx = canvas.getContext('2d');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const maxR = (size * 0.41) * dpr; // Radio correspondiente a 0° Horizonte
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Fondo del disco celeste
+            ctx.fillStyle = '#081021';
+            ctx.beginPath();
+            ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Círculos concéntricos de elevación (0°, 30°, 60°)
+            const rings = [
+                { alt: 0, label: '0°' },
+                { alt: 30, label: '30°' },
+                { alt: 60, label: '60°' }
+            ];
+
+            rings.forEach(ring => {
+                const r = maxR * (1 - ring.alt / 90);
+                ctx.strokeStyle = ring.alt === 0 ? 'rgba(148, 163, 184, 0.5)' : 'rgba(148, 163, 184, 0.2)';
+                ctx.lineWidth = (ring.alt === 0 ? 1.5 : 1) * dpr;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                if (ring.alt > 0) {
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+                    ctx.font = `${9 * dpr}px "JetBrains Mono", monospace`;
+                    ctx.fillText(ring.label, cx + 4 * dpr, cy - r + 10 * dpr);
+                }
+            });
+
+            // Ejes cardinales
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+            ctx.lineWidth = 1 * dpr;
+            for (let a = 0; a < 360; a += 45) {
+                const rad = (a - 90) * Math.PI / 180;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(rad) * maxR, cy + Math.sin(rad) * maxR);
+                ctx.stroke();
+            }
+
+            // Etiquetas N, E, S, O
+            const labels = [
+                { text: 'N', x: cx, y: cy - maxR - 8 * dpr, color: '#ef4444' },
+                { text: 'E', x: cx + maxR + 11 * dpr, y: cy + 4 * dpr, color: '#cbd5e1' },
+                { text: 'S', x: cx, y: cy + maxR + 15 * dpr, color: '#cbd5e1' },
+                { text: 'O', x: cx - maxR - 11 * dpr, y: cy + 4 * dpr, color: '#cbd5e1' }
+            ];
+            labels.forEach(l => {
+                ctx.fillStyle = l.color;
+                ctx.font = `bold ${12 * dpr}px "Inter", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(l.text, l.x, l.y);
+            });
+
+            // Dibujar zona bloqueada (entre el borde exterior 0° y el polígono del horizonte)
+            const sorted = getSortedPoints();
+            if (sorted.length >= 2) {
+                ctx.save();
+                ctx.beginPath();
+
+                // Trazar borde exterior en sentido horario
+                ctx.arc(cx, cy, maxR, 0, Math.PI * 2, false);
+
+                // Trazar polígono interior en sentido antihorario para recortar el cielo visible
+                for (let i = sorted.length - 1; i >= 0; i--) {
+                    const pt = sorted[i];
+                    const clampedAlt = Math.max(0, Math.min(90, pt.alt));
+                    const r = maxR * (1 - clampedAlt / 90);
+                    const rad = (pt.az - 90) * Math.PI / 180;
+                    const px = cx + Math.cos(rad) * r;
+                    const py = cy + Math.sin(rad) * r;
+                    if (i === sorted.length - 1) {
+                        ctx.moveTo(px, py);
+                    } else {
+                        ctx.lineTo(px, py);
+                    }
+                }
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.fill('evenodd');
+
+                // Línea del contorno del horizonte
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2 * dpr;
+                ctx.beginPath();
+                sorted.forEach((pt, idx) => {
+                    const clampedAlt = Math.max(0, Math.min(90, pt.alt));
+                    const r = maxR * (1 - clampedAlt / 90);
+                    const rad = (pt.az - 90) * Math.PI / 180;
+                    const px = cx + Math.cos(rad) * r;
+                    const py = cy + Math.sin(rad) * r;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                ctx.stroke();
+
+                // Puntos individuales
+                sorted.forEach(pt => {
+                    const clampedAlt = Math.max(0, Math.min(90, pt.alt));
+                    const r = maxR * (1 - clampedAlt / 90);
+                    const rad = (pt.az - 90) * Math.PI / 180;
+                    const px = cx + Math.cos(rad) * r;
+                    const py = cy + Math.sin(rad) * r;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 3 * dpr, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.restore();
+
+                // Calcular porcentaje aproximado de cielo visible (integración por ángulo sólido)
+                const avgAlt = sorted.reduce((acc, p) => acc + Math.max(0, p.alt), 0) / sorted.length;
+                const sinAvg = Math.sin(avgAlt * Math.PI / 180);
+                const skyPct = Math.max(0, Math.min(100, Math.round((1 - sinAvg) * 100)));
+                dom.skyVisibilityStat.textContent = `Cielo despejado: ~${skyPct}%`;
+            } else {
+                dom.skyVisibilityStat.textContent = `Cielo despejado: 100%`;
+            }
+        }
+
+        function renderPointsTable() {
+            const sorted = getSortedPoints();
+            dom.pointsTableBody.innerHTML = '';
+
+            if (sorted.length === 0) {
+                dom.pointsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-slate-500 font-sans">
+                            Aún no has marcado ningún punto. Apunta al borde de los edificios y pulsa "Marcar Punto".
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            sorted.forEach(pt => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/50 transition';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-semibold text-red-400">${pt.az.toFixed(1)}°</td>
+                    <td class="py-2.5 px-3 font-semibold text-sky-400">${pt.alt.toFixed(1)}°</td>
+                    <td class="py-2.5 px-3 text-slate-400">${getCardinalDirection(pt.az)}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button data-del-id="${pt.id}" class="text-slate-400 hover:text-red-400 px-2 py-1 rounded bg-slate-800/80">
+                            Borrar
+                        </button>
+                    </td>
+                `;
+                dom.pointsTableBody.appendChild(tr);
+            });
+
+            // Eventos para borrar filas individuales
+            dom.pointsTableBody.querySelectorAll('button[data-del-id]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseFloat(btn.getAttribute('data-del-id'));
+                    deletePointById(id);
+                });
+            });
+        }
+
+        /**
+         * EXPORTACIÓN FORMATO STELLARIUM / N.I.N.A. (horizon.txt)
+         */
+        function generateHorizonText() {
+            const sorted = getSortedPoints();
+            if (sorted.length === 0) return '';
+
+            const header = `# Perfil de horizonte generado con HorizonMapper\n# Formato: Azimut(grados) Altitud(grados)\n`;
+            const lines = sorted.map(p => `${p.az.toFixed(1)} ${Math.max(0, p.alt).toFixed(1)}`);
+            return header + lines.join('\n') + '\n';
+        }
+
+        function downloadHorizonFile() {
+            if (state.points.length < 2) {
+                showToast('Marca al menos 2 puntos antes de exportar');
+                return;
+            }
+            const content = generateHorizonText();
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'horizon.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Descargado horizon.txt');
+        }
+
+        function copyHorizonToClipboard() {
+            if (state.points.length === 0) {
+                showToast('No hay puntos para copiar');
+                return;
+            }
+            const content = generateHorizonText();
+            const textarea = document.createElement('textarea');
+            textarea.value = content;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Coordenadas copiadas al portapapeles');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * EVENTOS DE INTERFAZ Y GESTOS TÁCTILES / RATÓN EN SIMULADOR
+         */
+        function setupEventListeners() {
+            window.addEventListener('resize', resizeCanvases);
+
+            // Botones principales de captura
+            document.getElementById('btn-capture-point').addEventListener('click', captureCurrentPoint);
+            document.getElementById('btn-undo-point').addEventListener('click', undoLastPoint);
+
+            // Toggle Simulador
+            document.getElementById('btn-toggle-sim').addEventListener('click', () => {
+                if (state.isSimMode) {
+                    disableSimulationMode();
+                    showToast('Modo sensores reales activado');
+                } else {
+                    enableSimulationMode('Modo simulación manual activado.');
+                }
+            });
+
+            // Reintentar sensores desde banner
+            document.getElementById('btn-retry-sensors').addEventListener('click', () => {
+                disableSimulationMode();
+                initCamera();
+                initSensors();
+            });
+
+            // Sliders del Simulador
+            dom.simAzSlider.addEventListener('input', (e) => {
+                state.rawAz = parseFloat(e.target.value);
+                dom.simAzVal.textContent = `${state.rawAz}°`;
+            });
+            dom.simAltSlider.addEventListener('input', (e) => {
+                state.rawAlt = parseFloat(e.target.value);
+                dom.simAltVal.textContent = `${state.rawAlt}°`;
+            });
+
+            // Arrastrar pantalla en modo simulador para girar cámara cómodamente
+            let isDragging = false;
+            let lastX = 0;
+            let lastY = 0;
+            const viewport = document.getElementById('ar-viewport');
+
+            viewport.addEventListener('pointerdown', (e) => {
+                if (!state.isSimMode) return;
+                if (e.target.closest('button') || e.target.closest('input')) return;
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging || !state.isSimMode) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                state.rawAz = normalizeAzimuth(state.rawAz - dx * 0.25);
+                state.rawAlt = Math.max(-20, Math.min(85, state.rawAlt + dy * 0.2));
+
+                dom.simAzSlider.value = Math.round(state.rawAz);
+                dom.simAltSlider.value = Math.round(state.rawAlt);
+                dom.simAzVal.textContent = `${Math.round(state.rawAz)}°`;
+                dom.simAltVal.textContent = `${Math.round(state.rawAlt)}°`;
+            });
+
+            window.addEventListener('pointerup', () => {
+                isDragging = false;
+            });
+
+            // Cargar terraza de demostración
+            document.getElementById('btn-load-demo').addEventListener('click', loadDemoTerrace);
+
+            // Calibración rápida de brújula (Offset)
+            document.getElementById('btn-open-offset').addEventListener('click', () => {
+                dom.offsetDrawer.classList.toggle('hidden');
+            });
+            document.getElementById('btn-close-offset').addEventListener('click', () => {
+                dom.offsetDrawer.classList.add('hidden');
+            });
+
+            function updateOffset(val) {
+                state.compassOffset = Math.max(-45, Math.min(45, val));
+                dom.offsetSlider.value = state.compassOffset;
+                const sign = state.compassOffset > 0 ? '+' : '';
+                dom.offsetDisplay.textContent = `${sign}${state.compassOffset}°`;
+            }
+
+            dom.offsetSlider.addEventListener('input', (e) => updateOffset(parseInt(e.target.value, 10)));
+            document.getElementById('btn-offset-minus').addEventListener('click', () => updateOffset(state.compassOffset - 1));
+            document.getElementById('btn-offset-plus').addEventListener('click', () => updateOffset(state.compassOffset + 1));
+
+            // Modal Mapa y Exportación
+            document.getElementById('btn-open-map').addEventListener('click', () => {
+                dom.mapModal.classList.remove('hidden');
+                renderPointsTable();
+                drawPolarChart();
+            });
+            document.getElementById('btn-close-map').addEventListener('click', () => {
+                dom.mapModal.classList.add('hidden');
+            });
+
+            document.getElementById('btn-clear-all').addEventListener('click', () => {
+                state.points = [];
+                savePoints();
+                renderPointsTable();
+                drawPolarChart();
+                showToast('Todos los puntos han sido borrados');
+            });
+
+            document.getElementById('btn-download-txt').addEventListener('click', downloadHorizonFile);
+            document.getElementById('btn-copy-data').addEventListener('click', copyHorizonToClipboard);
+        }
+
+        /**
+         * ARRANQUE DE LA APLICACIÓN
+         */
+        window.addEventListener('load', () => {
+            resizeCanvases();
+            loadSavedPoints();
+            setupEventListeners();
+            initCamera();
+            initSensors();
+            requestAnimationFrame(renderARLoop);
+        });
+    </script>
+</body>
+</html>

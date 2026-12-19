@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#070a12">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>DwarfPlanner — Planificador para Dwarf Mini</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librería de cálculo astronómico real -->
+    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+
+    <!-- Fuentes Inter y JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Scroll vertical nativo y fluido en Android/iOS */
+        html, body {
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Estilo limpio para deslizadores de horizonte */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #ef4444;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        html:not(.dark) input[type=range]::-webkit-slider-runnable-track {
+            background: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#060911] dark:text-slate-100 font-sans transition-colors duration-200">
+
+    <!-- CABECERA MÓVIL LIMPIA EN 2 FILAS -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#0b101d]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90 px-3 py-2.5">
+        <div class="max-w-2xl mx-auto space-y-2">
+            <!-- FILA 1: Logo/Inicio + Idioma + Tema -->
+            <div class="flex items-center justify-between gap-2">
+                <button id="btn-home" class="flex items-center gap-2.5 text-left active:scale-95 transition min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-500 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M12 9a3 3 0 100 6 3 3 0 000-6z"/>
+                        </svg>
+                    </div>
+                    <div class="truncate">
+                        <span class="text-sm font-bold tracking-tight block leading-none">DwarfPlanner</span>
+                        <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">Dwarf Mini · 30mm · 2.13°×1.2°</span>
+                    </div>
+                </button>
+
+                <!-- Controles compactos a la derecha -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-toggle-lang" class="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono font-bold flex items-center justify-center transition active:scale-95" title="Idioma / Language">
+                        ES
+                    </button>
+
+                    <button id="btn-toggle-theme" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center transition active:scale-95" title="Cambiar tema">
+                        <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg class="w-4 h-4 text-slate-700 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- FILA 2: Ubicación y Horizonte al 50% de ancho -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-open-location" class="w-full px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-xs font-medium flex items-center justify-center gap-1.5 min-w-0 transition active:scale-95">
+                    <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span id="header-city-name" class="truncate">Friedrichshafen</span>
+                </button>
+
+                <button id="btn-open-horizon" class="w-full px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-xs font-medium flex items-center justify-center gap-1.5 min-w-0 transition active:scale-95">
+                    <svg class="w-3.5 h-3.5 text-sky-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 17l4-4 4 3 5-6 5 7"/>
+                    </svg>
+                    <span id="header-horizon-label" class="truncate" data-i18n="btn_horizon">Horizonte</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL CON 3 TARJETAS UNIFORMES -->
+    <main class="max-w-2xl mx-auto px-3 pt-3 pb-12 space-y-3.5">
+
+        <!-- =====================================================================
+             TARJETA 1: PRÓXIMOS 5 DÍAS
+             ===================================================================== -->
+        <section class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300" data-i18n="next_5_nights">
+                    Próximos 5 Días
+                </h2>
+                <span id="weather-source-badge" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    Open-Meteo · ...
+                </span>
+            </div>
+
+            <div id="days-strip" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                <!-- 5 tarjetas internas generadas dinámicamente -->
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             TARJETA 2: PREVISIÓN DE ESTA NOCHE (GRÁFICA PANORÁMICA ÚNICA)
+             ===================================================================== -->
+        <section id="selected-night-summary" class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 space-y-3 shadow-sm">
+            <!-- Cabecera del resumen -->
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 id="summary-night-title" class="text-sm font-bold">Esta noche</h3>
+                        <span id="summary-weather-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                            Despejado
+                        </span>
+                    </div>
+                    <p id="summary-astro-window" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-1">
+                        Noche astronómica: --:-- → --:--
+                    </p>
+                </div>
+
+                <!-- Badge Lunar -->
+                <div class="bg-slate-100 dark:bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-right shrink-0">
+                    <div class="text-xs font-bold flex items-center justify-end gap-1">
+                        <span id="summary-moon-icon">🌓</span>
+                        <span id="summary-moon-pct">50%</span>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                        <span id="summary-moon-rise">↑ --:--</span> · <span id="summary-moon-set">↓ --:--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfica SVG Panorámica Única (100% ancho, sin scroll horizontal) -->
+            <div id="night-panorama-container" class="w-full">
+                <!-- Generada por JS -->
+            </div>
+
+            <!-- Métricas ambientales compactas de la noche -->
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-center text-[11px]">
+                <div class="bg-slate-50 dark:bg-slate-900/60 rounded-xl py-1.5 px-2">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[10px]" data-i18n="stat_clear_hours">Horas despejadas</span>
+                    <span id="night-stat-clear" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">--h</span>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/60 rounded-xl py-1.5 px-2">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[10px]" data-i18n="stat_temp_hum">Temp. / Humedad</span>
+                    <span id="night-stat-temphum" class="font-mono font-bold">--°C · --%</span>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/60 rounded-xl py-1.5 px-2">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[10px]" data-i18n="stat_wind">Rachas viento</span>
+                    <span id="night-stat-wind" class="font-mono font-bold">-- km/h</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             TARJETA 3: TOP 10 OBJETIVOS + BOTÓN DE AYUDA (?) JUNTO AL TÍTULO
+             ===================================================================== -->
+        <section class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300" data-i18n="top_targets_title">
+                        Top 10 Objetivos
+                    </h2>
+                    <!-- Botón circular ? junto al título del ranking -->
+                    <button id="btn-open-help" class="w-5 h-5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-600 dark:text-sky-400 text-[11px] font-bold flex items-center justify-center transition active:scale-90" title="Cómo se ordenan los objetivos">
+                        ?
+                    </button>
+                </div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="tap_to_expand">
+                    Toca para desplegar
+                </span>
+            </div>
+
+            <div id="targets-list" class="space-y-2">
+                <!-- 10 tarjetas compactas desplegables generadas dinámicamente -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+         MODAL 1: UBICACIÓN (GPS O BÚSQUEDA DE CIUDAD OPEN-METEO)
+         ========================================================================= -->
+    <div id="modal-location" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-[#0e1526] w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold" data-i18n="loc_modal_title">Ubicación de Observación</h3>
+                <button data-close-modal class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button id="btn-use-gps" class="w-full py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-red-950/30 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                </svg>
+                <span data-i18n="use_gps">Usar mi GPS</span>
+            </button>
+
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                <span class="flex-shrink mx-3 text-xs text-slate-400" data-i18n="or_search_city">o buscar ciudad</span>
+                <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex gap-2">
+                    <input id="city-search-input" type="text" placeholder="Ej. Madrid, Granada, Munich..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-red-500">
+                    <button id="btn-search-city" class="px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold hover:bg-slate-700 transition">
+                        <span data-i18n="search_btn">Buscar</span>
+                    </button>
+                </div>
+                <div id="city-results" class="max-h-48 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 hidden"></div>
+            </div>
+
+            <div class="text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/90 p-2.5 rounded-xl flex justify-between">
+                <span id="current-coords-label">Friedrichshafen, DE</span>
+                <span id="current-coords-val">47.65°, 9.48°</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 2: HORIZONTE DE OBSERVACIÓN (8 RUMBOS, CAMPO 0° O IMPORTAR TXT)
+         ========================================================================= -->
+    <div id="modal-horizon" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-[#0e1526] w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl max-h-[90dvh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0 mb-3">
+                <div>
+                    <h3 class="text-base font-bold" data-i18n="hor_modal_title">Perfil de Horizonte</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="hor_modal_sub">Altura mínima libre de obstáculos por rumbo</p>
+                </div>
+                <button data-close-modal class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Pestañas -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 mb-3 shrink-0">
+                <button id="tab-hor-8dir" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm text-red-500">
+                    <span data-i18n="tab_8_dirs">8 Puntos Cardinales</span>
+                </button>
+                <button id="tab-hor-txt" class="py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span data-i18n="tab_import_txt">Importar horizon.txt</span>
+                </button>
+            </div>
+
+            <!-- Radar + Presets -->
+            <div class="flex items-center justify-around gap-3 my-1 shrink-0 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <canvas id="horizon-radar-canvas" class="w-28 h-28 shrink-0"></canvas>
+                <div class="space-y-2 flex-1">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="presets_label">Ajustes rápidos:</p>
+                    <button id="btn-preset-field" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold text-left flex items-center gap-2 transition">
+                        <span>🌾</span>
+                        <span data-i18n="preset_field">Horizonte limpio (0° campo)</span>
+                    </button>
+                    <button id="btn-preset-urban" class="w-full py-2 px-3 rounded-xl bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-left flex items-center gap-2 transition">
+                        <span>🏢</span>
+                        <span data-i18n="preset_urban">Entorno urbano (~20°)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenido Desplazable -->
+            <div class="flex-1 overflow-y-auto pr-1 mt-2">
+                <!-- PESTAÑA 1: 8 SLIDERS CARDINALES -->
+                <div id="panel-hor-8dir" class="space-y-2.5 py-1">
+                    <div id="cardinal-sliders-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- PESTAÑA 2: IMPORTAR O PEGAR HORIZON.TXT -->
+                <div id="panel-hor-txt" class="hidden space-y-3 py-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="txt_help">
+                        Sube o pega el archivo <code class="text-red-400">horizon.txt</code> (pares <code>Azimut Altitud</code>).
+                    </p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="py-2.5 px-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 text-center text-xs font-semibold cursor-pointer hover:border-red-500 transition flex items-center justify-center">
+                            <span data-i18n="choose_txt_file">Subir .txt / .hrz</span>
+                            <input id="horizon-file-input" type="file" accept=".txt,.hrz,.csv" class="hidden">
+                        </label>
+                        <button id="btn-export-txt" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-sky-500 transition">
+                            <span data-i18n="export_txt_file">Exportar horizon.txt</span>
+                        </button>
+                    </div>
+                    <textarea id="horizon-txt-area" rows="4" placeholder="0.0 18.5&#10;45.0 25.0&#10;90.0 12.0&#10;180.0 30.0&#10;270.0 15.0" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-red-500"></textarea>
+                    <button id="btn-apply-txt" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:bg-slate-700 transition">
+                        <span data-i18n="apply_txt">Aplicar perfil desde texto</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
+                <button id="btn-save-horizon" class="w-full py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm shadow-lg transition active:scale-95">
+                    <span data-i18n="save_and_recalc">Guardar y recalcular cielo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 3: AYUDA Y CRITERIO DE ORDENACIÓN (?)
+         ========================================================================= -->
+    <div id="modal-help" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-[#0e1526] w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl max-h-[88dvh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0 mb-3">
+                <h3 class="text-base font-bold" data-i18n="help_title">¿Cómo se ordenan los objetivos?</h3>
+                <button data-close-modal class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed pr-1">
+                <p data-i18n="help_intro">
+                    Cada objetivo del catálogo se evalúa hora a hora durante la noche astronómica (Sol &lt; -12°) cruzando tu horizonte personalizado, el pronóstico de nubes y el sensor del <strong>Dwarf Mini (30 mm · 2.13° × 1.2°)</strong>:
+                </p>
+
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="font-bold text-slate-900 dark:text-white" data-i18n="help_adaptive_title">1. Priorización inteligente según la noche</div>
+                    <p data-i18n="help_adaptive_desc">
+                        • <strong>Noche larga y oscura (≥ 4h despejadas y Luna &lt; 45% o puesta):</strong> El algoritmo impulsa arriba en el ranking <strong>nebulosas tenues y galaxias extensas</strong> (como Roseta, Corazón, Alma o Triángulo) que agradecen varias horas seguidas de apilado.<br>
+                        • <strong>Noche corta o con Luna brillante:</strong> Se penalizan los objetos de bajo brillo superficial y suben los de <strong>alto contraste</strong> (cúmulos abiertos, núcleos brillantes como Orión/Andrómeda o la propia Luna).
+                    </p>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="font-bold text-slate-900 dark:text-white" data-i18n="help_curve_title">2. Curva de altitud y porcentaje de nubes</div>
+                    <ul class="space-y-1.5">
+                        <li class="flex items-start gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mt-1"></span>
+                            <span data-i18n="help_green"><strong>Verde (≤ 35% nubes):</strong> Ventana óptima. El objeto supera tu horizonte + 15° y el cielo está despejado o con nubes altas dispersas que el apilado descarta sin problema.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mt-1"></span>
+                            <span data-i18n="help_amber"><strong>Ámbar (36% – 65% nubes):</strong> Supera tu horizonte, pero con nubosidad variable; aprovechable solo en claros.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0 mt-1"></span>
+                            <span data-i18n="help_gray"><strong>Gris (&gt; 65% nubes o bajo horizonte):</strong> Oculto tras tus obstáculos, por debajo de 15° o totalmente cubierto.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div class="font-bold text-slate-900 dark:text-white" data-i18n="help_score_title">3. Encuadre y separación lunar</div>
+                    <p data-i18n="help_score_desc">
+                        Se bonifican los objetos cuyo tamaño aparente encaja en el campo de <strong>128' × 72'</strong> del Dwarf Mini, se penaliza la cercanía angular a la Luna iluminada y se destacan arriba las <strong>conjunciones planetarias cercanas (&lt; 5°)</strong>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl border border-slate-700">
+        <span id="toast-msg">Guardado</span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. DICCIONARIO BILINGÜE (ES / EN)
+         * ============================================================================
+         */
+        const I18N = {
+            es: {
+                btn_horizon: 'Horizonte',
+                next_5_nights: 'Próximos 5 Días',
+                top_targets_title: 'Top 10 Objetivos',
+                tap_to_expand: 'Toca para desplegar',
+                tonight: 'Esta noche',
+                tomorrow_night: 'Mañana noche',
+                clear: 'Despejado',
+                partly_cloudy: 'Intervalos',
+                cloudy: 'Nublado',
+                astro_night: 'Noche astronómica',
+                stat_clear_hours: 'Horas despejadas',
+                stat_temp_hum: 'Temp. / Humedad',
+                stat_wind: 'Rachas viento',
+                pano_clouds: 'Nubes (%)',
+                pano_moon_alt: 'Altura Luna',
+                moon_sep: 'Sep. Luna',
+                visible_window: 'Ventana útil',
+                cloudy_window: 'Con nubes',
+                best_time: 'Mejor hora',
+                max_alt: 'Alt. máxima',
+                usable_time: 'Tiempo útil',
+                zenith_warning: 'Pasa muy cerca del cenit (>78°): posible rotación de campo en montura Alt-Az.',
+                short_window_warning: 'Tiempo útil justo: caben aprox.',
+                frames_fit: 'tomas de',
+                rec_exposure: 'Exposición',
+                rec_frames: 'Tomas sug.',
+                rec_gain: 'Ganancia',
+                conjunction_badge: 'EVENTO PLANETARIO',
+                faint_boost_badge: 'NOCHE OSCURA IDEAL',
+                legend_green: 'Óptimo (>15° + ≤35% nubes)',
+                legend_amber: 'Con nubes (36-65%)',
+                legend_gray: 'Bajo horizonte / cubierto',
+                loc_modal_title: 'Ubicación de Observación',
+                use_gps: 'Usar mi GPS',
+                or_search_city: 'o buscar ciudad',
+                search_btn: 'Buscar',
+                hor_modal_title: 'Perfil de Horizonte',
+                hor_modal_sub: 'Altura mínima libre de obstáculos por rumbo',
+                tab_8_dirs: '8 Puntos Cardinales',
+                tab_import_txt: 'Importar horizon.txt',
+                presets_label: 'Ajustes rápidos:',
+                preset_field: 'Horizonte limpio (0° campo)',
+                preset_urban: 'Entorno urbano (~20°)',
+                txt_help: 'Sube o pega el archivo horizon.txt (pares Azimut Altitud).',
+                choose_txt_file: 'Subir .txt / .hrz',
+                export_txt_file: 'Exportar horizon.txt',
+                apply_txt: 'Aplicar perfil desde texto',
+                save_and_recalc: 'Guardar y recalcular cielo',
+                no_targets: 'Ningún objetivo supera tu horizonte esta noche. Prueba a reducir la altura de los obstáculos.',
+                type_galaxy: 'Galaxia',
+                type_nebula: 'Nebulosa',
+                type_cluster: 'Cúmulo',
+                type_moon: 'Satélite',
+                type_conjunction: 'Conjunción',
+                type_milkyway: 'Vía Láctea',
+                help_title: '¿Cómo se ordenan los objetivos?',
+                help_intro: 'Cada objetivo del catálogo se evalúa hora a hora durante la noche astronómica (Sol < -12°) cruzando tu horizonte personalizado, el pronóstico de nubes y el sensor del Dwarf Mini (30 mm · 2.13° × 1.2°):',
+                help_adaptive_title: '1. Priorización inteligente según la noche',
+                help_adaptive_desc: '• Noche larga y oscura (≥ 4h despejadas y Luna < 45% o puesta): El algoritmo impulsa arriba nebulosas tenues y galaxias extensas que requieren muchas horas de integración.\n• Noche corta o con Luna brillante: Se penalizan objetos tenues y suben los de alto contraste (cúmulos, núcleos brillantes o la Luna).',
+                help_curve_title: '2. Curva de altitud y porcentaje de nubes',
+                help_green: 'Verde (≤ 35% nubes): Ventana óptima. El objeto supera tu horizonte + 15° y el cielo está despejado o con nubes altas dispersas.',
+                help_amber: 'Ámbar (36% – 65% nubes): Supera tu horizonte, pero con nubosidad variable; aprovechable solo en claros.',
+                help_gray: 'Gris (> 65% nubes o bajo horizonte): Oculto tras tus obstáculos, por debajo de 15° o totalmente cubierto.',
+                help_score_title: '3. Encuadre y separación lunar',
+                help_score_desc: 'Se bonifican los objetos que encajan en el campo de 128\' × 72\' del Dwarf Mini, se penaliza la cercanía a la Luna iluminada y se destacan arriba las conjunciones cercanas (< 5°).'
+            },
+            en: {
+                btn_horizon: 'Horizon',
+                next_5_nights: 'Next 5 Days',
+                top_targets_title: 'Top 10 Targets',
+                tap_to_expand: 'Tap to expand',
+                tonight: 'Tonight',
+                tomorrow_night: 'Tomorrow night',
+                clear: 'Clear sky',
+                partly_cloudy: 'Partly cloudy',
+                cloudy: 'Cloudy',
+                astro_night: 'Astronomical night',
+                stat_clear_hours: 'Clear hours',
+                stat_temp_hum: 'Temp. / Humidity',
+                stat_wind: 'Wind gusts',
+                pano_clouds: 'Clouds (%)',
+                pano_moon_alt: 'Moon alt.',
+                moon_sep: 'Moon sep',
+                visible_window: 'Usable window',
+                cloudy_window: 'Cloudy window',
+                best_time: 'Best time',
+                max_alt: 'Max alt.',
+                usable_time: 'Usable time',
+                zenith_warning: 'Passes near zenith (>78°): potential field rotation on Alt-Az mount.',
+                short_window_warning: 'Tight usable window: fits approx.',
+                frames_fit: 'subs of',
+                rec_exposure: 'Sub-exp',
+                rec_frames: 'Est. frames',
+                rec_gain: 'Gain',
+                conjunction_badge: 'PLANETARY EVENT',
+                faint_boost_badge: 'DARK NIGHT PICK',
+                legend_green: 'Optimal (>15° + ≤35% clouds)',
+                legend_amber: 'Cloudy (36-65%)',
+                legend_gray: 'Below horizon / overcast',
+                loc_modal_title: 'Observation Location',
+                use_gps: 'Use my GPS',
+                or_search_city: 'or search city',
+                search_btn: 'Search',
+                hor_modal_title: 'Horizon Profile',
+                hor_modal_sub: 'Minimum obstacle-free altitude per direction',
+                tab_8_dirs: '8 Cardinal Points',
+                tab_import_txt: 'Import horizon.txt',
+                presets_label: 'Quick presets:',
+                preset_field: 'Open field (0° flat horizon)',
+                preset_urban: 'Urban surroundings (~20°)',
+                txt_help: 'Upload or paste your horizon.txt file (Azimuth Altitude pairs).',
+                choose_txt_file: 'Upload .txt / .hrz',
+                export_txt_file: 'Export horizon.txt',
+                apply_txt: 'Apply profile from text',
+                save_and_recalc: 'Save & recalculate sky',
+                no_targets: 'No targets clear your horizon tonight. Try lowering obstacle heights.',
+                type_galaxy: 'Galaxy',
+                type_nebula: 'Nebula',
+                type_cluster: 'Cluster',
+                type_moon: 'Satellite',
+                type_conjunction: 'Conjunction',
+                type_milkyway: 'Milky Way',
+                help_title: 'How are targets ranked?',
+                help_intro: 'Each target is evaluated hour-by-hour during astronomical night (Sun < -12°) combining your custom horizon, cloud forecast, and the Dwarf Mini sensor (30 mm · 2.13° × 1.2°):',
+                help_adaptive_title: '1. Adaptive night ranking',
+                help_adaptive_desc: '• Long dark night (≥ 4h clear & Moon < 45% or set): Boosts faint nebulae and extended galaxies that benefit from multi-hour integration.\n• Short or bright-moon night: Penalizes low surface brightness objects and prioritizes high-contrast clusters, bright cores, or the Moon.',
+                help_curve_title: '2. Altitude curve & cloud cover',
+                help_green: 'Green (≤ 35% clouds): Optimal window. Target clears your horizon + 15° with clear skies or thin scattered clouds.',
+                help_amber: 'Amber (36% – 65% clouds): Above horizon, but variable clouds; usable only during breaks.',
+                help_gray: 'Gray (> 65% clouds or below horizon): Blocked by obstacles, under 15° elevation, or overcast.',
+                help_score_title: '3. Framing & lunar separation',
+                help_score_desc: 'Rewards targets fitting the 128\' × 72\' Dwarf Mini field, penalizes proximity to the lit Moon, and highlights close conjunctions (< 5°).'
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 2. CATÁLOGO DE OBJETOS (22 OBJETOS REALES + CENTRO DE LA VÍA LÁCTEA)
+         * ============================================================================
+         */
+        const TARGET_CATALOG = [
+            { id: 'SGR_CORE', name: 'Centro de la Vía Láctea', nameEn: 'Galactic Center (Milky Way Core)', type: 'milkyway', shape: 'milkyway_core', ra: 17.761, dec: -29.01, mag: 4.5, sizeW: 125, sizeH: 70, isFaint: false, exp: '15s – 30s', frames: '150 - 200', gain: 'Media (80)', noteEs: 'Nubes estelares de Sagitario y bandas oscuras; requiere horizonte Sur despejado.', noteEn: 'Sagittarius star clouds and dark dust lanes; requires a clear southern horizon.' },
+            { id: 'M31', name: 'Galaxia de Andrómeda', nameEn: 'Andromeda Galaxy', type: 'galaxy', shape: 'spiral_large', ra: 0.712, dec: 41.27, mag: 3.4, sizeW: 178, sizeH: 63, isFaint: false, exp: '15s', frames: '150 - 200', gain: 'Media (80)', noteEs: 'Núcleo muy brillante: usa 15s para no saturar el centro.', noteEn: 'Bright core: keep subs around 15s to avoid blowing out the core.' },
+            { id: 'M42', name: 'Nebulosa de Orión', nameEn: 'Orion Nebula', type: 'nebula', shape: 'nebula_bright', ra: 5.588, dec: -5.39, mag: 4.0, sizeW: 85, sizeH: 60, isFaint: false, exp: '15s', frames: '120 - 180', gain: 'Baja (60)', noteEs: 'Gran rango dinámico; 15s conserva el Trapecio sin quemarlo.', noteEn: 'High dynamic range; 15s preserves the Trapezium core.' },
+            { id: 'M45', name: 'Las Pléyades', nameEn: 'The Pleiades', type: 'cluster', shape: 'cluster_nebulous', ra: 3.790, dec: 24.12, mag: 1.6, sizeW: 110, sizeH: 110, isFaint: false, exp: '15s', frames: '120 - 180', gain: 'Media (80)', noteEs: 'Encaja perfecta; acumula tomas para sacar el polvo azul de reflexión.', noteEn: 'Fits great; stack more subs to reveal faint blue reflection dust.' },
+            { id: 'NGC2237', name: 'Nebulosa Roseta', nameEn: 'Rosette Nebula', type: 'nebula', shape: 'nebula_ring', ra: 6.532, dec: 4.95, mag: 4.8, sizeW: 80, sizeH: 80, isFaint: true, exp: '30s', frames: '200 - 260', gain: 'Alta (100)', noteEs: 'Nebulosa extensa de emisión; aprovecha noches largas o filtro Duo-Band.', noteEn: 'Extended emission nebula; thrives on long sessions or Duo-Band filter.' },
+            { id: 'IC1805', name: 'Nebulosa del Corazón', nameEn: 'Heart Nebula', type: 'nebula', shape: 'nebula_diffuse', ra: 2.545, dec: 61.45, mag: 6.5, sizeW: 120, sizeH: 100, isFaint: true, exp: '30s', frames: '220 - 300', gain: 'Alta (100)', noteEs: 'Objeto extenso y tenue: ideal en noches oscuras con muchas horas libres.', noteEn: 'Large and faint: ideal on dark nights with several clear hours.' },
+            { id: 'IC1848', name: 'Nebulosa del Alma', nameEn: 'Soul Nebula', type: 'nebula', shape: 'nebula_diffuse', ra: 2.860, dec: 60.43, mag: 6.5, sizeW: 110, sizeH: 75, isFaint: true, exp: '30s', frames: '220 - 300', gain: 'Alta (100)', noteEs: 'Encaja justa a lo ancho en el sensor del Dwarf Mini; requiere integración larga.', noteEn: 'Fits snugly across the width of the Dwarf Mini sensor; needs long integration.' },
+            { id: 'NGC7000', name: 'Nebulosa Norteamérica', nameEn: 'North America Nebula', type: 'nebula', shape: 'nebula_diffuse', ra: 20.980, dec: 44.33, mag: 4.0, sizeW: 120, sizeH: 100, isFaint: true, exp: '30s', frames: '180 - 240', gain: 'Alta (100)', noteEs: 'Centra en el "Muro del Cisne" para máximo contraste.', noteEn: 'Center on the Cygnus Wall for strongest contrast.' },
+            { id: 'NGC6960', name: 'Nebulosa del Velo', nameEn: 'Veil Nebula Complex', type: 'nebula', shape: 'nebula_arc', ra: 20.940, dec: 31.72, mag: 7.0, sizeW: 95, sizeH: 55, isFaint: true, exp: '30s', frames: '220 - 280', gain: 'Alta (100)', noteEs: 'Filamentos de supernova muy delicados: necesita noches sin Luna.', noteEn: 'Delicate supernova filaments: needs moonless dark nights.' },
+            { id: 'M33', name: 'Galaxia del Triángulo', nameEn: 'Triangulum Galaxy', type: 'galaxy', shape: 'spiral_face', ra: 1.564, dec: 30.66, mag: 5.7, sizeW: 73, sizeH: 45, isFaint: true, exp: '30s', frames: '200 - 260', gain: 'Media-Alta (90)', noteEs: 'Bajo brillo superficial; brilla en noches despejadas con poca Luna.', noteEn: 'Low surface brightness; shines on clear low-moon nights.' },
+            { id: 'M81_82', name: 'Bode y el Cigarro', nameEn: 'Bode & Cigar Galaxies', type: 'galaxy', shape: 'galaxy_pair', ra: 9.926, dec: 69.07, mag: 6.9, sizeW: 55, sizeH: 38, isFaint: false, exp: '30s', frames: '180 - 220', gain: 'Media-Alta (90)', noteEs: 'Ambas galaxias caben juntas en el mismo encuadre.', noteEn: 'Both galaxies fit comfortably in the exact same frame.' },
+            { id: 'NGC1499', name: 'Nebulosa California', nameEn: 'California Nebula', type: 'nebula', shape: 'nebula_elongated', ra: 4.053, dec: 36.42, mag: 6.0, sizeW: 145, sizeH: 40, isFaint: true, exp: '30s', frames: '220 - 280', gain: 'Alta (100)', noteEs: 'Muy alargada: aprovecha el eje ancho de 2.13° del sensor.', noteEn: 'Very elongated: fits nicely along the wide 2.13° sensor axis.' },
+            { id: 'IC434', name: 'Llama y Cabeza de Caballo', nameEn: 'Flame & Horsehead', type: 'nebula', shape: 'nebula_dark', ra: 5.683, dec: -2.45, mag: 6.8, sizeW: 60, sizeH: 45, isFaint: true, exp: '30s', frames: '200 - 260', gain: 'Alta (100)', noteEs: 'Alnitak brilla cerca; 30s equilibra nebulosa oscura y reflejos.', noteEn: 'Bright star Alnitak nearby; 30s balances dark nebula and glare.' },
+            { id: 'NGC869', name: 'Doble Cúmulo de Perseo', nameEn: 'Double Cluster', type: 'cluster', shape: 'double_cluster', ra: 2.333, dec: 57.13, mag: 3.7, sizeW: 60, sizeH: 35, isFaint: false, exp: '15s', frames: '80 - 120', gain: 'Baja (60)', noteEs: 'Muy agradecido incluso con Luna parcial o sesiones cortas.', noteEn: 'Very forgiving target even with partial moonlight or short windows.' },
+            { id: 'M8', name: 'Nebulosa de la Laguna', nameEn: 'Lagoon Nebula', type: 'nebula', shape: 'nebula_pair', ra: 18.060, dec: -24.38, mag: 6.0, sizeW: 90, sizeH: 60, isFaint: false, exp: '20s', frames: '150 - 200', gain: 'Media-Alta (90)', noteEs: 'Muy brillante junto a la Trífida; vigila la altura del horizonte Sur.', noteEn: 'Very bright alongside Trifid; check your southern horizon clearance.' },
+            { id: 'M16', name: 'Nebulosa del Águila', nameEn: 'Eagle Nebula', type: 'nebula', shape: 'nebula_diffuse', ra: 18.313, dec: -13.78, mag: 6.0, sizeW: 35, sizeH: 28, isFaint: false, exp: '30s', frames: '160 - 220', gain: 'Alta (100)', noteEs: 'Contiene los Pilares de la Creación en el centro.', noteEn: 'Hosts the Pillars of Creation near its core.' },
+            { id: 'M17', name: 'Nebulosa Omega', nameEn: 'Omega / Swan Nebula', type: 'nebula', shape: 'nebula_bright', ra: 18.346, dec: -16.18, mag: 6.0, sizeW: 40, sizeH: 30, isFaint: false, exp: '20s', frames: '140 - 180', gain: 'Media (80)', noteEs: 'Muy brillante y contrastada en la Vía Láctea sur.', noteEn: 'Very bright and high-contrast southern Milky Way nebula.' },
+            { id: 'NGC281', name: 'Nebulosa Pacman', nameEn: 'Pacman Nebula', type: 'nebula', shape: 'nebula_diffuse', ra: 0.880, dec: 56.62, mag: 7.4, sizeW: 35, sizeH: 30, isFaint: true, exp: '30s', frames: '180 - 240', gain: 'Alta (100)', noteEs: 'Alta en el cielo circumpolar; buena opción en noches despejadas.', noteEn: 'High circumpolar target; reliable on clear nights.' },
+            { id: 'M13', name: 'Cúmulo de Hércules', nameEn: 'Hercules Cluster', type: 'cluster', shape: 'globular', ra: 16.695, dec: 36.46, mag: 5.8, sizeW: 20, sizeH: 20, isFaint: false, exp: '15s', frames: '80 - 120', gain: 'Baja (60)', noteEs: 'Cúmulo globular compacto: resuelve estrellas en pocos minutos.', noteEn: 'Compact globular cluster: resolves core stars quickly.' },
+            { id: 'M27', name: 'Nebulosa Dumbbell', nameEn: 'Dumbbell Nebula', type: 'nebula', shape: 'planetary_dumbbell', ra: 19.993, dec: 22.72, mag: 7.5, sizeW: 15, sizeH: 12, isFaint: false, exp: '20s', frames: '120 - 160', gain: 'Media (80)', noteEs: 'Nebulosa planetaria brillante, ideal para ventanas de tiempo breves.', noteEn: 'Bright planetary nebula, great for shorter time windows.' },
+            { id: 'M51', name: 'Galaxia del Remolino', nameEn: 'Whirlpool Galaxy', type: 'galaxy', shape: 'spiral_small', ra: 13.498, dec: 47.20, mag: 8.4, sizeW: 14, sizeH: 10, isFaint: false, exp: '30s', frames: '180 - 240', gain: 'Media-Alta (90)', noteEs: 'Compacta en 30mm pero muestra claramente su galaxia compañera.', noteEn: 'Compact at 30mm focal length, yet clearly shows its companion.' },
+            { id: 'M65_66', name: 'Triplete de Leo', nameEn: 'Leo Triplet', type: 'galaxy', shape: 'galaxy_pair', ra: 11.335, dec: 13.09, mag: 8.9, sizeW: 40, sizeH: 35, isFaint: true, exp: '30s', frames: '200 - 260', gain: 'Alta (100)', noteEs: 'Tres galaxias espirales juntas en el mismo campo de visión.', noteEn: 'Three spiral galaxies framed together in one shot.' }
+        ];
+
+        const CARDINAL_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+        const CARDINAL_DIRS_EN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+        /**
+         * ============================================================================
+         * 3. ESTADO GLOBAL Y PERSISTENCIA
+         * ============================================================================
+         */
+        const state = {
+            lang: localStorage.getItem('dp_lang') || 'es',
+            theme: localStorage.getItem('dp_theme') || 'dark',
+            location: JSON.parse(localStorage.getItem('dp_location')) || {
+                name: 'Friedrichshafen',
+                country: 'Germany',
+                lat: 47.6542,
+                lon: 9.4793
+            },
+            horizonPoints: JSON.parse(localStorage.getItem('dp_horizon')) || [
+                { az: 0, alt: 12 }, { az: 45, alt: 15 }, { az: 90, alt: 10 }, { az: 135, alt: 15 },
+                { az: 180, alt: 18 }, { az: 225, alt: 15 }, { az: 270, alt: 10 }, { az: 315, alt: 12 }
+            ],
+            cardinal8: JSON.parse(localStorage.getItem('dp_cardinal8')) || [12, 15, 10, 15, 18, 15, 10, 12],
+            hourlyWeather: null,
+            nights: [],
+            selectedDayIndex: 0,
+            expandedTargetId: null
+        };
+
+        /**
+         * ============================================================================
+         * 4. INTERPOLACIÓN DEL HORIZONTE
+         * ============================================================================
+         */
+        function getHorizonAltAtAzimuth(az) {
+            const pts = [...state.horizonPoints].sort((a, b) => a.az - b.az);
+            if (pts.length === 0) return 0;
+            if (pts.length === 1) return pts[0].alt;
+
+            const normAz = ((az % 360) + 360) % 360;
+
+            for (let i = 0; i < pts.length; i++) {
+                const p1 = pts[i];
+                const p2 = pts[(i + 1) % pts.length];
+                let az1 = p1.az;
+                let az2 = p2.az;
+                let target = normAz;
+
+                if (i === pts.length - 1) {
+                    az2 += 360;
+                    if (target < az1) target += 360;
+                }
+
+                if (target >= az1 && target <= az2) {
+                    const span = az2 - az1;
+                    if (span === 0) return p1.alt;
+                    const t = (target - az1) / span;
+                    return p1.alt + t * (p2.alt - p1.alt);
+                }
+            }
+            return pts[0].alt;
+        }
+
+        /**
+         * ============================================================================
+         * 5. MOTOR ASTRONÓMICO (ASTRONOMY-ENGINE)
+         * ============================================================================
+         */
+        function getObserver() {
+            return new Astronomy.Observer(state.location.lat, state.location.lon, 420);
+        }
+
+        function getRaDecHorizontal(raHours, decDeg, date, observer) {
+            const hor = Astronomy.Horizon(date, observer, raHours, decDeg, 'normal');
+            return { az: hor.azimuth, alt: hor.altitude };
+        }
+
+        function getBodyHorizontal(bodyName, date, observer) {
+            const eq = Astronomy.Equator(bodyName, date, observer, true, true);
+            const hor = Astronomy.Horizon(date, observer, eq.ra, eq.dec, 'normal');
+            return { az: hor.azimuth, alt: hor.altitude, ra: eq.ra, dec: eq.dec };
+        }
+
+        function angularSeparationDeg(ra1Hours, dec1Deg, ra2Hours, dec2Deg) {
+            const ra1 = (ra1Hours * 15) * Math.PI / 180;
+            const dec1 = dec1Deg * Math.PI / 180;
+            const ra2 = (ra2Hours * 15) * Math.PI / 180;
+            const dec2 = dec2Deg * Math.PI / 180;
+
+            const cosSep = Math.sin(dec1) * Math.sin(dec2) + Math.cos(dec1) * Math.cos(dec2) * Math.cos(ra1 - ra2);
+            const clamped = Math.max(-1, Math.min(1, cosSep));
+            return Math.acos(clamped) * 180 / Math.PI;
+        }
+
+        function formatTimeHHMM(date) {
+            if (!date || isNaN(date.getTime())) return '--:--';
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        function computeNightWindow(baseDate) {
+            const observer = getObserver();
+            const startSearch = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), 15, 0, 0);
+            const endSearch = new Date(startSearch.getTime() + 19 * 3600 * 1000);
+
+            let dusk = null;
+            let dawn = null;
+
+            for (let t = startSearch.getTime(); t <= endSearch.getTime(); t += 10 * 60000) {
+                const d = new Date(t);
+                const sun = getBodyHorizontal('Sun', d, observer);
+                if (sun.alt <= -12 && !dusk) {
+                    dusk = d;
+                } else if (sun.alt > -12 && dusk && !dawn) {
+                    dawn = d;
+                    break;
+                }
+            }
+
+            if (!dusk) dusk = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), 20, 30, 0);
+            if (!dawn) dawn = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 1, 6, 30, 0);
+
+            const midNight = new Date((dusk.getTime() + dawn.getTime()) / 2);
+
+            const illum = Astronomy.Illumination('Moon', midNight);
+            const moonPct = Math.round(illum.phase_fraction * 100);
+            const phaseAngle = Astronomy.MoonPhase(midNight);
+
+            let moonEmoji = '🌑';
+            if (moonPct >= 92) moonEmoji = '🌕';
+            else if (moonPct >= 60) moonEmoji = phaseAngle < 180 ? '🌔' : '🌖';
+            else if (moonPct >= 35) moonEmoji = phaseAngle < 180 ? '🌓' : '🌗';
+            else if (moonPct >= 8) moonEmoji = phaseAngle < 180 ? '🌒' : '🌘';
+
+            const moonRiseEvt = Astronomy.SearchRiseSet('Moon', observer, +1, startSearch, 1.2);
+            const moonSetEvt = Astronomy.SearchRiseSet('Moon', observer, -1, startSearch, 1.2);
+
+            // Serie horaria de la Luna durante la noche para la gráfica panorámica
+            const moonCurve = [];
+            let moonUpHours = 0;
+            for (let t = dusk.getTime(); t <= dawn.getTime(); t += 30 * 60000) {
+                const dt = new Date(t);
+                const mHor = getBodyHorizontal('Moon', dt, observer);
+                moonCurve.push({ dt, alt: mHor.alt });
+                if (mHor.alt > 5) moonUpHours += 0.5;
+            }
+
+            return {
+                dusk,
+                dawn,
+                midNight,
+                moonPct,
+                moonEmoji,
+                moonRise: moonRiseEvt ? moonRiseEvt.date : null,
+                moonSet: moonSetEvt ? moonSetEvt.date : null,
+                moonCurve,
+                moonUpHours
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 6. PRONÓSTICO METEOROLÓGICO (OPEN-METEO)
+         * ============================================================================
+         */
+        async function fetchWeatherFor5Days() {
+            const badge = document.getElementById('weather-source-badge');
+            badge.textContent = 'Open-Meteo · ...';
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.location.lat.toFixed(4)}&longitude=${state.location.lon.toFixed(4)}&hourly=cloud_cover,temperature_2m,relative_humidity_2m,wind_gusts_10m&timezone=auto&forecast_days=6`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP error');
+                const data = await res.json();
+                badge.textContent = 'Open-Meteo · Live';
+                state.hourlyWeather = data.hourly;
+                return data.hourly;
+            } catch (err) {
+                console.warn('Open-Meteo offline fallback:', err);
+                badge.textContent = 'Offline · Est.';
+                state.hourlyWeather = null;
+                return null;
+            }
+        }
+
+        function getWeatherAtTimestamp(dt) {
+            const hourly = state.hourlyWeather;
+            if (!hourly || !hourly.time || hourly.time.length === 0) {
+                return { cloud: 22, temp: 9, humidity: 68, gusts: 12 };
+            }
+            const targetMs = dt.getTime();
+            let bestIdx = 0;
+            let bestDiff = Infinity;
+            for (let i = 0; i < hourly.time.length; i++) {
+                const t = new Date(hourly.time[i]).getTime();
+                const diff = Math.abs(t - targetMs);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestIdx = i;
+                }
+            }
+            return {
+                cloud: hourly.cloud_cover ? hourly.cloud_cover[bestIdx] : 22,
+                temp: hourly.temperature_2m ? Math.round(hourly.temperature_2m[bestIdx]) : 9,
+                humidity: hourly.relative_humidity_2m ? Math.round(hourly.relative_humidity_2m[bestIdx]) : 68,
+                gusts: hourly.wind_gusts_10m ? Math.round(hourly.wind_gusts_10m[bestIdx]) : 12
+            };
+        }
+
+        function getNightWeatherSummary(dusk, dawn) {
+            let cloudSum = 0;
+            let count = 0;
+            let clearHours = 0;
+            let minTemp = Infinity;
+            let humSum = 0;
+            let maxGusts = 0;
+            const cloudSeries = [];
+
+            for (let t = dusk.getTime(); t <= dawn.getTime(); t += 30 * 60000) {
+                const dt = new Date(t);
+                const w = getWeatherAtTimestamp(dt);
+                cloudSeries.push({ dt, cloud: w.cloud });
+                cloudSum += w.cloud;
+                humSum += w.humidity;
+                if (w.temp < minTemp) minTemp = w.temp;
+                if (w.gusts > maxGusts) maxGusts = w.gusts;
+                if (w.cloud <= 35) clearHours += 0.5;
+                count++;
+            }
+
+            return {
+                cloudAvg: count > 0 ? Math.round(cloudSum / count) : 20,
+                clearHours: Math.round(clearHours * 10) / 10,
+                minTemp: minTemp === Infinity ? 8 : minTemp,
+                avgHumidity: count > 0 ? Math.round(humSum / count) : 65,
+                maxGusts,
+                cloudSeries
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 7. GRÁFICA PANORÁMICA ÚNICA DE TODA LA NOCHE (NUBES + ALTURA LUNA)
+         * ============================================================================
+         */
+        function buildNightPanoramaSVG(night) {
+            const cPts = night.cloudSeries || [];
+            const mPts = night.moonCurve || [];
+            if (cPts.length < 2) return '';
+
+            const W = 360;
+            const H = 108;
+            const padL = 28;
+            const padR = 12;
+            const padT = 12;
+            const padB = 22;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            const toX = (idx, total) => padL + (idx / (total - 1)) * plotW;
+            const toYCloud = (pct) => padT + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH;
+            const toYMoon = (alt) => padT + plotH - (Math.max(0, Math.min(90, alt)) / 90) * plotH;
+
+            // 1. Polígono de nubosidad (0% a 100%)
+            let cloudAreaD = `M ${toX(0, cPts.length).toFixed(1)} ${toYCloud(0).toFixed(1)} `;
+            let cloudLineD = '';
+            cPts.forEach((p, i) => {
+                const x = toX(i, cPts.length).toFixed(1);
+                const y = toYCloud(p.cloud).toFixed(1);
+                cloudAreaD += `L ${x} ${y} `;
+                cloudLineD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+            });
+            cloudAreaD += `L ${toX(cPts.length - 1, cPts.length).toFixed(1)} ${toYCloud(0).toFixed(1)} Z`;
+
+            // 2. Línea discontinua amarilla/dorada de altura lunar (solo cuando alt > 0)
+            let moonSegmentsSvg = '';
+            if (night.moonPct >= 8 && mPts.length > 1) {
+                for (let i = 0; i < mPts.length - 1; i++) {
+                    const m1 = mPts[i];
+                    const m2 = mPts[i + 1];
+                    if (m1.alt > 0 || m2.alt > 0) {
+                        const x1 = toX(i, mPts.length).toFixed(1);
+                        const y1 = toYMoon(m1.alt).toFixed(1);
+                        const x2 = toX(i + 1, mPts.length).toFixed(1);
+                        const y2 = toYMoon(m2.alt).toFixed(1);
+                        moonSegmentsSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" stroke-linecap="round" />`;
+                    }
+                }
+            }
+
+            // 3. Línea de umbral 35% de nubes (válido para astrofotografía)
+            const y35 = toYCloud(35).toFixed(1);
+            const y50 = toYCloud(50).toFixed(1);
+
+            // 4. Etiquetas eje X (Inicio, 1/3, 2/3, Fin)
+            const tickIndices = [0, Math.floor(cPts.length / 3), Math.floor((cPts.length * 2) / 3), cPts.length - 1];
+            const xLabelsSvg = tickIndices.map(idx => {
+                const x = toX(idx, cPts.length).toFixed(1);
+                const label = formatTimeHHMM(cPts[idx].dt);
+                return `<text x="${x}" y="${H - 5}" text-anchor="middle" fill="#64748b" font-size="9" font-family="JetBrains Mono, monospace">${label}</text>`;
+            }).join('');
+
+            return `
+                <div class="w-full bg-slate-50 dark:bg-[#090e1a] border border-slate-200/80 dark:border-slate-800 rounded-xl p-2">
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible">
+                        <defs>
+                            <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#64748b" stop-opacity="0.45"/>
+                                <stop offset="100%" stop-color="#64748b" stop-opacity="0.08"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Rejilla horizontal -->
+                        <line x1="${padL}" y1="${y50}" x2="${W - padR}" y2="${y50}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3,3" stroke-width="1" />
+                        <text x="${padL - 4}" y="${parseFloat(y50) + 3}" text-anchor="end" fill="#64748b" font-size="8" font-family="JetBrains Mono, monospace">50%</text>
+
+                        <!-- Umbral 35% nubes -->
+                        <line x1="${padL}" y1="${y35}" x2="${W - padR}" y2="${y35}" stroke="rgba(16,185,129,0.45)" stroke-dasharray="2,2" stroke-width="1" />
+                        <text x="${padL - 4}" y="${parseFloat(y35) + 3}" text-anchor="end" fill="#10b981" font-size="8" font-family="JetBrains Mono, monospace">35%</text>
+
+                        <!-- Área y curva de nubosidad -->
+                        <path d="${cloudAreaD}" fill="url(#cloudGrad)" />
+                        <path d="${cloudLineD}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round" />
+
+                        <!-- Curva de altura de la Luna -->
+                        ${moonSegmentsSvg}
+
+                        <!-- Eje X horas -->
+                        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.3)" stroke-width="1" />
+                        ${xLabelsSvg}
+                    </svg>
+
+                    <!-- Leyenda compacta -->
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-1 mt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2 rounded-sm bg-slate-400/60 border border-slate-400"></span>
+                            <span>${t('pano_clouds')}</span>
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 border-t-2 border-dashed border-amber-400"></span>
+                            <span>${t('pano_moon_alt')} (${night.moonPct}%)</span>
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * ============================================================================
+         * 8. CÁLCULO DEL TOP 10 (CON IMPULSO A OBJETOS TENUES EN NOCHES OSCURAS LARGAS)
+         * ============================================================================
+         */
+        const MIN_IMAGING_ALT = 15;
+        const OPTIMAL_CLOUD_PCT = 35;
+        const PARTIAL_CLOUD_PCT = 65;
+
+        function computeTargetsForNight(nightInfo) {
+            const observer = getObserver();
+            const { dusk, dawn, midNight, moonPct, clearHours, moonUpHours } = nightInfo;
+            const stepMs = 15 * 60 * 1000;
+
+            // Determinar si es una noche oscura y despejada larga (>= 4h despejadas y baja interferencia lunar)
+            const lowMoonInterference = moonPct < 45 || moonUpHours <= 2.5;
+            const isDarkLongNight = clearHours >= 4.0 && lowMoonInterference;
+
+            const timestamps = [];
+            for (let t = dusk.getTime(); t <= dawn.getTime(); t += stepMs) {
+                timestamps.push(new Date(t));
+            }
+
+            const midMoonEq = Astronomy.Equator('Moon', midNight, observer, true, true);
+            const evaluated = [];
+
+            TARGET_CATALOG.forEach(item => {
+                let firstOptimal = null, lastOptimal = null;
+                let firstUsable = null, lastUsable = null;
+                let optimalSamples = 0, usableSamples = 0;
+                let maxAlt = -90, peakTime = midNight;
+
+                const curvePoints = timestamps.map(dt => {
+                    const hor = getRaDecHorizontal(item.ra, item.dec, dt, observer);
+                    const customHorAlt = getHorizonAltAtAzimuth(hor.az);
+                    const minReq = Math.max(customHorAlt, MIN_IMAGING_ALT);
+                    const weather = getWeatherAtTimestamp(dt);
+
+                    const aboveHorizon = hor.alt >= minReq;
+                    const isOptimal = aboveHorizon && weather.cloud <= OPTIMAL_CLOUD_PCT;
+                    const isPartial = aboveHorizon && weather.cloud > OPTIMAL_CLOUD_PCT && weather.cloud <= PARTIAL_CLOUD_PCT;
+
+                    if (isOptimal) {
+                        optimalSamples++;
+                        if (!firstOptimal) firstOptimal = dt;
+                        lastOptimal = dt;
+                    }
+                    if (isOptimal || isPartial) {
+                        usableSamples++;
+                        if (!firstUsable) firstUsable = dt;
+                        lastUsable = dt;
+                    }
+
+                    if (hor.alt > maxAlt) {
+                        maxAlt = hor.alt;
+                        peakTime = dt;
+                    }
+
+                    let status = 'gray';
+                    if (isOptimal) status = 'green';
+                    else if (isPartial) status = 'amber';
+
+                    return {
+                        dt,
+                        alt: hor.alt,
+                        horizonAlt: customHorAlt,
+                        cloud: weather.cloud,
+                        status
+                    };
+                });
+
+                // Incluir si al menos supera horizonte + 15° durante 30 minutos
+                const anyAboveSamples = curvePoints.filter(p => p.alt >= Math.max(p.horizonAlt, MIN_IMAGING_ALT)).length;
+                if (anyAboveSamples >= 2) {
+                    const optimalMinutes = optimalSamples * 15;
+                    const usableMinutes = usableSamples * 15;
+                    const moonSep = Math.round(angularSeparationDeg(item.ra, item.dec, midMoonEq.ra, midMoonEq.dec));
+
+                    const maxDim = Math.max(item.sizeW, item.sizeH);
+                    let framingScore = 28;
+                    if (maxDim > 135) framingScore = 21;
+                    else if (maxDim < 22) framingScore = 17;
+
+                    const effectiveMin = optimalMinutes > 0 ? optimalMinutes : (usableMinutes > 0 ? usableMinutes * 0.45 : anyAboveSamples * 15 * 0.15);
+                    const durationScore = Math.min(38, (effectiveMin / 240) * 38);
+                    const altScore = Math.min(18, (maxAlt / 75) * 18);
+
+                    // Ajuste adaptativo según tipo de noche (oscura larga vs. con Luna/corta)
+                    let adaptiveBonus = 0;
+                    let hasDarkNightBadge = false;
+                    if (item.isFaint) {
+                        if (isDarkLongNight && optimalMinutes >= 150) {
+                            adaptiveBonus = 18; // Impulso a nebulosas tenues y galaxias extensas
+                            hasDarkNightBadge = true;
+                        } else if (!lowMoonInterference) {
+                            adaptiveBonus = -14; // Penalización si hay Luna brillante
+                        }
+                    } else if (!lowMoonInterference) {
+                        adaptiveBonus = 8; // Impulso a cúmulos y núcleos brillantes con Luna
+                    }
+
+                    let moonPenalty = 0;
+                    if (moonPct > 30 && moonSep < 60) {
+                        moonPenalty = ((60 - moonSep) / 60) * (moonPct / 100) * 24;
+                    }
+
+                    const totalScore = framingScore + durationScore + altScore + adaptiveBonus - moonPenalty;
+
+                    // Ventana horaria prioritaria: primero óptima (verde), si no parcial (ámbar), si no todo el paso
+                    let wStart = firstOptimal || firstUsable;
+                    let wEnd = lastOptimal || lastUsable;
+                    if (!wStart) {
+                        const abovePts = curvePoints.filter(p => p.alt >= Math.max(p.horizonAlt, MIN_IMAGING_ALT));
+                        wStart = abovePts[0].dt;
+                        wEnd = abovePts[abovePts.length - 1].dt;
+                    }
+
+                    evaluated.push({
+                        ...item,
+                        isEvent: false,
+                        hasDarkNightBadge,
+                        hasOptimalWindow: optimalSamples >= 1,
+                        windowStart: wStart,
+                        windowEnd: wEnd,
+                        usableMinutes: optimalMinutes > 0 ? optimalMinutes : usableMinutes,
+                        maxAlt: Math.round(maxAlt),
+                        peakTime,
+                        moonSep,
+                        curvePoints,
+                        score: totalScore
+                    });
+                }
+            });
+
+            // Añadir la Luna si ilumina >= 15%
+            if (moonPct >= 15) {
+                let firstOpt = null, lastOpt = null, firstVis = null, lastVis = null;
+                let optSamples = 0, visSamples = 0, maxAlt = -90, peakTime = midNight;
+
+                const curvePoints = timestamps.map(dt => {
+                    const hor = getBodyHorizontal('Moon', dt, observer);
+                    const customHorAlt = getHorizonAltAtAzimuth(hor.az);
+                    const weather = getWeatherAtTimestamp(dt);
+                    const above = hor.alt >= Math.max(customHorAlt, 10);
+                    const isOpt = above && weather.cloud <= 45;
+                    const isPart = above && weather.cloud > 45 && weather.cloud <= 70;
+
+                    if (above) { visSamples++; if (!firstVis) firstVis = dt; lastVis = dt; }
+                    if (isOpt) { optSamples++; if (!firstOpt) firstOpt = dt; lastOpt = dt; }
+                    if (hor.alt > maxAlt) { maxAlt = hor.alt; peakTime = dt; }
+
+                    return {
+                        dt,
+                        alt: hor.alt,
+                        horizonAlt: customHorAlt,
+                        cloud: weather.cloud,
+                        status: isOpt ? 'green' : (isPart ? 'amber' : 'gray')
+                    };
+                });
+
+                if (visSamples >= 2) {
+                    evaluated.push({
+                        id: 'MOON',
+                        name: `Luna (${moonPct}%)`,
+                        nameEn: `Moon (${moonPct}%)`,
+                        type: 'moon',
+                        shape: 'moon_disc',
+                        mag: -11.5,
+                        sizeW: 31,
+                        sizeH: 31,
+                        exp: '1/250s',
+                        frames: '50 - 80',
+                        gain: 'Baja (0)',
+                        noteEs: 'Usa modo vídeo o ráfaga rápida; baja la exposición manual para no quemar cráteres.',
+                        noteEn: 'Use fast burst or video mode; lower exposure manually to preserve crater detail.',
+                        isEvent: false,
+                        hasDarkNightBadge: false,
+                        hasOptimalWindow: optSamples >= 1,
+                        windowStart: optSamples >= 1 ? firstOpt : firstVis,
+                        windowEnd: optSamples >= 1 ? lastOpt : lastVis,
+                        usableMinutes: (optSamples >= 1 ? optSamples : visSamples) * 15,
+                        maxAlt: Math.round(maxAlt),
+                        peakTime,
+                        moonSep: 0,
+                        curvePoints,
+                        score: 46 + (moonPct * 0.36)
+                    });
+                }
+            }
+
+            // Detección de conjunciones cercanas (< 5°)
+            const planets = [
+                { key: 'Venus', es: 'Venus', en: 'Venus' },
+                { key: 'Mars', es: 'Marte', en: 'Mars' },
+                { key: 'Jupiter', es: 'Júpiter', en: 'Jupiter' },
+                { key: 'Saturn', es: 'Saturno', en: 'Saturn' }
+            ];
+
+            planets.forEach(p => {
+                const pEq = Astronomy.Equator(p.key, midNight, observer, true, true);
+                const sepMoon = angularSeparationDeg(pEq.ra, pEq.dec, midMoonEq.ra, midMoonEq.dec);
+
+                if (sepMoon <= 5.0) {
+                    let firstVis = null, lastVis = null, visSamples = 0, maxAlt = -90, peakTime = midNight;
+                    const curvePoints = timestamps.map(dt => {
+                        const hor = getBodyHorizontal(p.key, dt, observer);
+                        const customHorAlt = getHorizonAltAtAzimuth(hor.az);
+                        const weather = getWeatherAtTimestamp(dt);
+                        const above = hor.alt >= Math.max(customHorAlt, 10);
+                        if (above) { visSamples++; if (!firstVis) firstVis = dt; lastVis = dt; }
+                        if (hor.alt > maxAlt) { maxAlt = hor.alt; peakTime = dt; }
+                        return {
+                            dt,
+                            alt: hor.alt,
+                            horizonAlt: customHorAlt,
+                            cloud: weather.cloud,
+                            status: above && weather.cloud <= 40 ? 'green' : (above ? 'amber' : 'gray')
+                        };
+                    });
+
+                    if (visSamples >= 1) {
+                        evaluated.push({
+                            id: `CONJ_MOON_${p.key}`,
+                            name: `Conjunción Luna – ${p.es} (${sepMoon.toFixed(1)}°)`,
+                            nameEn: `Moon – ${p.en} Conjunction (${sepMoon.toFixed(1)}°)`,
+                            type: 'conjunction',
+                            shape: 'conjunction',
+                            mag: -2.0,
+                            sizeW: Math.round(sepMoon * 60),
+                            sizeH: 35,
+                            exp: '1/30s',
+                            frames: '30 - 50',
+                            gain: 'Baja (20)',
+                            noteEs: '¡Evento poco frecuente! Ambos entran juntos en el campo de 2.13° del Dwarf Mini.',
+                            noteEn: 'Rare close pairing! Both appear together in the Dwarf Mini 2.13° field.',
+                            isEvent: true,
+                            hasDarkNightBadge: false,
+                            hasOptimalWindow: true,
+                            windowStart: firstVis,
+                            windowEnd: lastVis,
+                            usableMinutes: visSamples * 15,
+                            maxAlt: Math.round(maxAlt),
+                            peakTime,
+                            moonSep: Math.round(sepMoon),
+                            curvePoints,
+                            score: 999
+                        });
+                    }
+                }
+            });
+
+            return evaluated.sort((a, b) => b.score - a.score).slice(0, 10);
+        }
+
+        /**
+         * ============================================================================
+         * 9. GRÁFICA DE CAMPANA DE ALTITUD INDIVIDUAL POR OBJETO
+         * ============================================================================
+         */
+        function buildAltitudeBellCurveSVG(target) {
+            const pts = target.curvePoints;
+            if (!pts || pts.length < 2) return '';
+
+            const W = 320;
+            const H = 112;
+            const padL = 26;
+            const padR = 10;
+            const padT = 14;
+            const padB = 22;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            const toX = (idx) => padL + (idx / (pts.length - 1)) * plotW;
+            const toY = (altDeg) => padT + plotH - (Math.max(0, Math.min(90, altDeg)) / 90) * plotH;
+
+            let horizonAreaD = `M ${toX(0)} ${toY(0)} `;
+            let horizonLineD = '';
+            pts.forEach((p, i) => {
+                const x = toX(i).toFixed(1);
+                const y = toY(p.horizonAlt).toFixed(1);
+                horizonAreaD += `L ${x} ${y} `;
+                horizonLineD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+            });
+            horizonAreaD += `L ${toX(pts.length - 1)} ${toY(0)} Z`;
+
+            const y15 = toY(MIN_IMAGING_ALT).toFixed(1);
+            const y45 = toY(45).toFixed(1);
+
+            let segmentsSvg = '';
+            let greenAreasSvg = '';
+
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p1 = pts[i];
+                const p2 = pts[i + 1];
+                if (p1.alt <= 0 && p2.alt <= 0) continue;
+
+                const x1 = toX(i).toFixed(1);
+                const y1 = toY(p1.alt).toFixed(1);
+                const x2 = toX(i + 1).toFixed(1);
+                const y2 = toY(p2.alt).toFixed(1);
+
+                let strokeColor = '#64748b';
+                let strokeW = '2';
+
+                if (p1.status === 'green' && p2.status === 'green') {
+                    strokeColor = '#10b981';
+                    strokeW = '3';
+                    const yBase1 = toY(Math.max(p1.horizonAlt, MIN_IMAGING_ALT)).toFixed(1);
+                    const yBase2 = toY(Math.max(p2.horizonAlt, MIN_IMAGING_ALT)).toFixed(1);
+                    greenAreasSvg += `<polygon points="${x1},${y1} ${x2},${y2} ${x2},${yBase2} ${x1},${yBase1}" fill="rgba(16, 185, 129, 0.22)" />`;
+                } else if (p1.status === 'amber' || p2.status === 'amber') {
+                    strokeColor = '#f59e0b';
+                    strokeW = '2.4';
+                }
+
+                segmentsSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-linecap="round" />`;
+            }
+
+            let peakIdx = 0;
+            pts.forEach((p, idx) => { if (p.alt > pts[peakIdx].alt) peakIdx = idx; });
+            const peakPt = pts[peakIdx];
+            const px = toX(peakIdx).toFixed(1);
+            const py = toY(peakPt.alt).toFixed(1);
+            const peakColor = peakPt.status === 'green' ? '#10b981' : (peakPt.status === 'amber' ? '#f59e0b' : '#94a3b8');
+
+            const tickIndices = [0, Math.floor(pts.length / 3), Math.floor((pts.length * 2) / 3), pts.length - 1];
+            const xLabelsSvg = tickIndices.map(idx => {
+                const x = toX(idx).toFixed(1);
+                const label = formatTimeHHMM(pts[idx].dt);
+                return `<text x="${x}" y="${H - 5}" text-anchor="middle" fill="#64748b" font-size="9" font-family="JetBrains Mono, monospace">${label}</text>`;
+            }).join('');
+
+            return `
+                <div class="w-full bg-white dark:bg-[#0b101d] border border-slate-200 dark:border-slate-800 rounded-xl p-2">
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible">
+                        <line x1="${padL}" y1="${y45}" x2="${W - padR}" y2="${y45}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3,3" stroke-width="1" />
+                        <text x="${padL - 4}" y="${parseFloat(y45) + 3}" text-anchor="end" fill="#64748b" font-size="8" font-family="JetBrains Mono, monospace">45°</text>
+
+                        <line x1="${padL}" y1="${y15}" x2="${W - padR}" y2="${y15}" stroke="rgba(56,189,248,0.35)" stroke-dasharray="2,2" stroke-width="1" />
+                        <text x="${padL - 4}" y="${parseFloat(y15) + 3}" text-anchor="end" fill="#38bdf8" font-size="8" font-family="JetBrains Mono, monospace">15°</text>
+
+                        <path d="${horizonAreaD}" fill="rgba(100, 116, 139, 0.16)" />
+                        <path d="${horizonLineD}" fill="none" stroke="rgba(148, 163, 184, 0.45)" stroke-width="1" stroke-dasharray="2,2" />
+
+                        ${greenAreasSvg}
+                        ${segmentsSvg}
+
+                        ${peakPt.alt > 0 ? `
+                            <circle cx="${px}" cy="${py}" r="3.5" fill="${peakColor}" stroke="#0b101d" stroke-width="1.2" />
+                            <text x="${px}" y="${Math.max(9, parseFloat(py) - 6)}" text-anchor="middle" fill="${peakColor}" font-size="9" font-weight="bold" font-family="JetBrains Mono, monospace">${Math.round(peakPt.alt)}° (${formatTimeHHMM(peakPt.dt)})</text>
+                        ` : ''}
+
+                        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.3)" stroke-width="1" />
+                        ${xLabelsSvg}
+                    </svg>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-500 dark:text-slate-400">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${t('legend_green')}</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>${t('legend_amber')}</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span>${t('legend_gray')}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * ============================================================================
+         * 10. MINIATURAS A ESCALA DEL SENSOR DWARF MINI (2.13° x 1.2°)
+         * ============================================================================
+         */
+        function drawTargetThumbnail(canvas, target) {
+            const dpr = window.devicePixelRatio || 1;
+            const w = 68;
+            const h = 42;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            ctx.fillStyle = '#050811';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            const seed = target.id.charCodeAt(0) + target.id.length * 17;
+            for (let i = 0; i < 12; i++) {
+                const sx = ((seed * (i + 3) * 29) % (w - 6)) + 3;
+                const sy = ((seed * (i + 7) * 43) % (h - 6)) + 3;
+                ctx.fillRect(sx, sy, 1, 1);
+            }
+
+            const sensorW_arcmin = 128;
+            const sensorH_arcmin = 72;
+            const pad = 4;
+            const boxW = w - pad * 2;
+            const boxH = h - pad * 2;
+
+            const scaleX = (target.sizeW / sensorW_arcmin) * boxW;
+            const scaleY = (target.sizeH / sensorH_arcmin) * boxH;
+            const rx = Math.max(3, Math.min(boxW * 0.65, scaleX / 2));
+            const ry = Math.max(3, Math.min(boxH * 0.65, scaleY / 2));
+
+            const cx = w / 2;
+            const cy = h / 2;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            if (target.shape === 'milkyway_core') {
+                ctx.rotate(-0.42);
+                const grad = ctx.createLinearGradient(-rx, 0, rx, 0);
+                grad.addColorStop(0, 'rgba(251, 191, 36, 0.1)');
+                grad.addColorStop(0.5, 'rgba(253, 224, 71, 0.85)');
+                grad.addColorStop(1, 'rgba(244, 63, 94, 0.25)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rx * 1.1, ry * 0.75, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(5, 8, 17, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-rx * 0.8, -1);
+                ctx.quadraticCurveTo(0, 2, rx * 0.8, -2);
+                ctx.stroke();
+            } else if (target.shape.startsWith('spiral') || target.shape === 'galaxy_pair') {
+                ctx.rotate(-0.45);
+                const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, rx);
+                grad.addColorStop(0, 'rgba(255, 244, 214, 0.95)');
+                grad.addColorStop(0.4, 'rgba(147, 197, 253, 0.45)');
+                grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (target.shape === 'galaxy_pair') {
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+                    ctx.beginPath();
+                    ctx.ellipse(rx * 0.65, -ry * 0.5, rx * 0.35, 1.5, 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (target.shape.startsWith('nebula') || target.shape.startsWith('planetary')) {
+                const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, Math.max(rx, ry));
+                grad.addColorStop(0, 'rgba(244, 63, 94, 0.85)');
+                grad.addColorStop(0.55, 'rgba(239, 68, 68, 0.35)');
+                grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rx, ry, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (target.shape === 'nebula_ring') {
+                    ctx.fillStyle = '#050811';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, rx * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (target.shape.includes('cluster') || target.shape === 'globular') {
+                const count = target.shape === 'globular' ? 28 : 18;
+                for (let i = 0; i < count; i++) {
+                    const angle = i * 2.39996;
+                    const dist = (i / count) * rx;
+                    const px = Math.cos(angle) * dist;
+                    const py = Math.sin(angle) * dist * (ry / rx);
+                    ctx.fillStyle = i % 3 === 0 ? '#93c5fd' : '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(px, py, i < 4 ? 1.3 : 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (target.shape === 'moon_disc') {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(0, 0, ry * 0.85, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+                ctx.beginPath();
+                ctx.arc(-2, -2, ry * 0.25, 0, Math.PI * 2);
+                ctx.arc(2.5, 1.5, ry * 0.18, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (target.shape === 'conjunction') {
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.arc(-8, 2, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(9, -3, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(pad, pad, boxW, boxH);
+        }
+
+        /**
+         * ============================================================================
+         * 11. RENDERIZADO DE LAS 3 TARJETAS DE LA INTERFAZ
+         * ============================================================================
+         */
+        function t(key) {
+            return (I18N[state.lang] && I18N[state.lang][key]) || key;
+        }
+
+        function applyStaticTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.textContent = t(key);
+            });
+            document.getElementById('btn-toggle-lang').textContent = state.lang.toUpperCase();
+            document.getElementById('header-city-name').textContent = state.location.name;
+            document.getElementById('current-coords-label').textContent = `${state.location.name}, ${state.location.country || ''}`;
+            document.getElementById('current-coords-val').textContent = `${state.location.lat.toFixed(2)}°, ${state.location.lon.toFixed(2)}°`;
+
+            const avgHor = Math.round(state.horizonPoints.reduce((a, b) => a + b.alt, 0) / state.horizonPoints.length);
+            document.getElementById('header-horizon-label').textContent = `${t('btn_horizon')} (~${avgHor}°)`;
+        }
+
+        function render5DaysStrip() {
+            const strip = document.getElementById('days-strip');
+            strip.innerHTML = '';
+            const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+
+            state.nights.forEach((night, idx) => {
+                const isSelected = idx === state.selectedDayIndex;
+                const weekday = night.date.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '');
+                const dayNum = night.date.getDate();
+
+                let dotColor = 'bg-emerald-500';
+                if (night.cloudAvg > 60) dotColor = 'bg-rose-500';
+                else if (night.cloudAvg > 35) dotColor = 'bg-amber-400';
+
+                const btn = document.createElement('button');
+                btn.className = `py-2 px-1 rounded-xl border text-center transition flex flex-col items-center justify-between active:scale-95 ${
+                    isSelected
+                        ? 'bg-red-500/10 dark:bg-red-500/15 border-red-500 shadow-sm'
+                        : 'bg-slate-50 dark:bg-[#090e1a] border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-[10px] font-bold uppercase tracking-wide ${isSelected ? 'text-red-500' : 'text-slate-500 dark:text-slate-400'}">${weekday}</span>
+                    <span class="text-base font-bold leading-tight my-0.5">${dayNum}</span>
+                    <div class="flex items-center gap-1 my-0.5">
+                        <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+                        <span class="text-[10px] font-mono text-slate-600 dark:text-slate-300">${night.cloudAvg}%</span>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-0.5">
+                        <span>${night.moonEmoji}</span>
+                        <span>${night.moonPct}%</span>
+                    </div>
+                `;
+
+                btn.addEventListener('click', () => {
+                    state.selectedDayIndex = idx;
+                    state.expandedTargetId = null;
+                    pushNavigationState();
+                    render5DaysStrip();
+                    renderSelectedNight();
+                });
+
+                strip.appendChild(btn);
+            });
+        }
+
+        function renderSelectedNight() {
+            const night = state.nights[state.selectedDayIndex];
+            if (!night) return;
+
+            const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+            let titleStr = night.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' });
+            if (state.selectedDayIndex === 0) titleStr = `${t('tonight')} · ${titleStr}`;
+            else if (state.selectedDayIndex === 1) titleStr = `${t('tomorrow_night')} · ${titleStr}`;
+
+            document.getElementById('summary-night-title').textContent = titleStr.charAt(0).toUpperCase() + titleStr.slice(1);
+
+            const pill = document.getElementById('summary-weather-pill');
+            if (night.cloudAvg <= 35) {
+                pill.textContent = `${t('clear')} (${night.cloudAvg}%)`;
+                pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+            } else if (night.cloudAvg <= 60) {
+                pill.textContent = `${t('partly_cloudy')} (${night.cloudAvg}%)`;
+                pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+            } else {
+                pill.textContent = `${t('cloudy')} (${night.cloudAvg}%)`;
+                pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+            }
+
+            document.getElementById('summary-astro-window').textContent =
+                `${t('astro_night')}: ${formatTimeHHMM(night.dusk)} → ${formatTimeHHMM(night.dawn)}`;
+            document.getElementById('summary-moon-icon').textContent = night.moonEmoji;
+            document.getElementById('summary-moon-pct').textContent = `${night.moonPct}%`;
+            document.getElementById('summary-moon-rise').textContent = `↑ ${formatTimeHHMM(night.moonRise)}`;
+            document.getElementById('summary-moon-set').textContent = `↓ ${formatTimeHHMM(night.moonSet)}`;
+
+            // Gráfica panorámica única
+            document.getElementById('night-panorama-container').innerHTML = buildNightPanoramaSVG(night);
+
+            // Métricas ambientales de la noche
+            document.getElementById('night-stat-clear').textContent = `${night.clearHours}h`;
+            document.getElementById('night-stat-temphum').textContent = `${night.minTemp}°C · ${night.avgHumidity}%`;
+            document.getElementById('night-stat-wind').textContent = `${night.maxGusts} km/h`;
+
+            const targets = computeTargetsForNight(night);
+            renderTargetsList(targets);
+        }
+
+        function renderTargetsList(targets) {
+            const listEl = document.getElementById('targets-list');
+            listEl.innerHTML = '';
+
+            if (targets.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#090e1a] border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                        ${t('no_targets')}
+                    </div>
+                `;
+                return;
+            }
+
+            targets.forEach((target, idx) => {
+                const isExpanded = state.expandedTargetId === target.id;
+                const displayName = state.lang === 'es' ? target.name : target.nameEn;
+                const typeLabel = t(`type_${target.type}`);
+                const windowText = `${formatTimeHHMM(target.windowStart)} – ${formatTimeHHMM(target.windowEnd)}`;
+
+                const expSeconds = target.exp.includes('/') ? 1 : parseInt(target.exp, 10) || 20;
+                const minSuggestedFrames = parseInt(target.frames, 10) || 120;
+                const recommendedTotalMin = Math.round((minSuggestedFrames * expSeconds) / 60);
+                const maxFramesThatFit = Math.floor((target.usableMinutes * 60) / (expSeconds + 2));
+                const isWindowShort = !target.isEvent && target.type !== 'moon' && target.usableMinutes < recommendedTotalMin;
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl border transition overflow-hidden ${
+                    target.isEvent
+                        ? 'bg-amber-500/10 border-amber-500/50'
+                        : 'bg-slate-50 dark:bg-[#090e1a] border-slate-200/90 dark:border-slate-800'
+                }`;
+
+                const headerRow = document.createElement('button');
+                headerRow.className = 'w-full p-2.5 flex items-center gap-3 text-left active:bg-slate-100 dark:active:bg-slate-800/60 transition';
+                headerRow.innerHTML = `
+                    <div class="relative shrink-0 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700">
+                        <canvas data-thumb-id="${target.id}" class="block w-[68px] h-[42px]"></canvas>
+                        <span class="absolute top-0.5 left-1 text-[9px] font-mono font-bold text-white/85 drop-shadow">#${idx + 1}</span>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${target.isEvent ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500 text-slate-950">${t('conjunction_badge')}</span>` : ''}
+                            ${target.hasDarkNightBadge ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/40">${t('faint_boost_badge')}</span>` : ''}
+                            <h4 class="text-sm font-bold truncate">${displayName}</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            ${!target.id.startsWith('CONJ') && !target.id.startsWith('SGR') ? `<span class="font-mono text-slate-700 dark:text-slate-300">${target.id}</span><span>·</span>` : ''}
+                            <span>${typeLabel}</span>
+                            ${target.type !== 'moon' ? `<span>· Mag ${target.mag}</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                            <span>${t('moon_sep')}: <strong class="text-slate-700 dark:text-slate-300">${target.moonSep}°</strong></span>
+                            <span>·</span>
+                            <span>${target.sizeW}'×${target.sizeH}'</span>
+                        </div>
+                    </div>
+
+                    <div class="text-right shrink-0">
+                        <div class="text-[10px] uppercase font-semibold ${target.hasOptimalWindow ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}">
+                            ${target.hasOptimalWindow ? t('visible_window') : t('cloudy_window')}
+                        </div>
+                        <div class="text-xs font-mono font-bold ${target.hasOptimalWindow ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'} mt-0.5">${windowText}</div>
+                        <div class="mt-1 flex justify-end">
+                            <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                    </div>
+                `;
+
+                headerRow.addEventListener('click', () => {
+                    state.expandedTargetId = isExpanded ? null : target.id;
+                    if (!isExpanded) pushNavigationState();
+                    renderTargetsList(targets);
+                });
+
+                card.appendChild(headerRow);
+
+                if (isExpanded) {
+                    const usableH = Math.floor(target.usableMinutes / 60);
+                    const usableM = target.usableMinutes % 60;
+                    const usableFormatted = usableH > 0 ? `${usableH}h ${usableM}m` : `${usableM}m`;
+
+                    const bellCurveHtml = buildAltitudeBellCurveSVG(target);
+
+                    const detailDiv = document.createElement('div');
+                    detailDiv.className = 'px-3 pb-3 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-[#0e1526]/70 space-y-2.5 text-xs';
+                    detailDiv.innerHTML = `
+                        ${bellCurveHtml}
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-[#090e1a] border border-slate-200 dark:border-slate-800 text-center">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('best_time')}</div>
+                                <div class="font-mono font-bold text-sm text-sky-500 mt-0.5">${formatTimeHHMM(target.peakTime)}</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-[#090e1a] border border-slate-200 dark:border-slate-800 text-center">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('max_alt')}</div>
+                                <div class="font-mono font-bold text-sm mt-0.5">${target.maxAlt}°</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-[#090e1a] border border-slate-200 dark:border-slate-800 text-center">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">${t('usable_time')}</div>
+                                <div class="font-mono font-bold text-sm text-emerald-500 mt-0.5">${usableFormatted}</div>
+                            </div>
+                        </div>
+
+                        ${target.maxAlt >= 78 ? `
+                            <div class="p-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
+                                <span>⚠️</span>
+                                <span>${t('zenith_warning')}</span>
+                            </div>
+                        ` : ''}
+
+                        ${isWindowShort ? `
+                            <div class="p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                                <span>⏱️</span>
+                                <span>${t('short_window_warning')} <strong>${maxFramesThatFit}</strong> ${t('frames_fit')} ${target.exp}.</span>
+                            </div>
+                        ` : ''}
+
+                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#090e1a] border border-slate-200 dark:border-slate-800 space-y-2">
+                            <div class="grid grid-cols-3 gap-2 text-center border-b border-slate-200/80 dark:border-slate-800 pb-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">${t('rec_exposure')}</span>
+                                    <span class="font-mono font-bold text-red-500">${target.exp}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">${t('rec_frames')}</span>
+                                    <span class="font-mono font-bold">${target.frames}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">${t('rec_gain')}</span>
+                                    <span class="font-mono font-bold">${target.gain}</span>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                                💡 ${state.lang === 'es' ? target.noteEs : target.noteEn}
+                            </p>
+                        </div>
+                    `;
+                    card.appendChild(detailDiv);
+                }
+
+                listEl.appendChild(card);
+
+                const thumbCanvas = card.querySelector(`canvas[data-thumb-id="${target.id}"]`);
+                if (thumbCanvas) drawTargetThumbnail(thumbCanvas, target);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 12. MODALES Y NAVEGACIÓN MÓVIL
+         * ============================================================================
+         */
+        function pushNavigationState() {
+            try { history.pushState({ dpApp: true }, ''); } catch (e) {}
+        }
+
+        function closeAllModals() {
+            document.getElementById('modal-location').classList.add('hidden');
+            document.getElementById('modal-horizon').classList.add('hidden');
+            document.getElementById('modal-help').classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function renderHorizonModalControls() {
+            const container = document.getElementById('cardinal-sliders-container');
+            container.innerHTML = '';
+            const labels = state.lang === 'es' ? CARDINAL_DIRS : CARDINAL_DIRS_EN;
+
+            state.cardinal8.forEach((val, idx) => {
+                const div = document.createElement('div');
+                div.className = 'p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800';
+                div.innerHTML = `
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                        <span class="font-bold text-red-500">${labels[idx]} (${idx * 45}°)</span>
+                        <span id="c8-val-${idx}" class="font-bold">${val}°</span>
+                    </div>
+                    <input type="range" min="0" max="75" value="${val}" data-c8-idx="${idx}" class="w-full">
+                `;
+                container.appendChild(div);
+            });
+
+            container.querySelectorAll('input[data-c8-idx]').forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.getAttribute('data-c8-idx'), 10);
+                    const val = parseInt(e.target.value, 10);
+                    state.cardinal8[idx] = val;
+                    document.getElementById(`c8-val-${idx}`).textContent = `${val}°`;
+                    state.horizonPoints = state.cardinal8.map((alt, i) => ({ az: i * 45, alt }));
+                    drawHorizonRadar();
+                });
+            });
+
+            drawHorizonRadar();
+        }
+
+        function drawHorizonRadar() {
+            const canvas = document.getElementById('horizon-radar-canvas');
+            const dpr = window.devicePixelRatio || 1;
+            const size = 112;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+
+            const ctx = canvas.getContext('2d');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const maxR = (size * 0.41) * dpr;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#091122';
+            ctx.beginPath();
+            ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+            ctx.fill();
+
+            [30, 60].forEach(alt => {
+                ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+                ctx.lineWidth = 1 * dpr;
+                ctx.beginPath();
+                ctx.arc(cx, cy, maxR * (1 - alt / 90), 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, maxR, 0, Math.PI * 2, false);
+
+            for (let az = 360; az >= 0; az -= 5) {
+                const alt = Math.max(0, Math.min(88, getHorizonAltAtAzimuth(az)));
+                const r = maxR * (1 - alt / 90);
+                const rad = (az - 90) * Math.PI / 180;
+                const px = cx + Math.cos(rad) * r;
+                const py = cy + Math.sin(rad) * r;
+                if (az === 360) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.45)';
+            ctx.fill('evenodd');
+            ctx.restore();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.font = `bold ${10 * dpr}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('N', cx, cy - maxR - 3 * dpr);
+        }
+
+        function parseHorizonText(rawText) {
+            const lines = rawText.split(/\r?\n/);
+            const parsed = [];
+            lines.forEach(line => {
+                const clean = line.trim();
+                if (!clean || clean.startsWith('#') || clean.startsWith(';')) return;
+                const parts = clean.split(/[\s,;]+/);
+                if (parts.length >= 2) {
+                    const az = parseFloat(parts[0]);
+                    const alt = parseFloat(parts[1]);
+                    if (!isNaN(az) && !isNaN(alt)) {
+                        parsed.push({ az: ((az % 360) + 360) % 360, alt: Math.max(0, Math.min(89, alt)) });
+                    }
+                }
+            });
+            return parsed.sort((a, b) => a.az - b.az);
+        }
+
+        function exportHorizonTxtFile() {
+            const sorted = [...state.horizonPoints].sort((a, b) => a.az - b.az);
+            const content = '# Horizon profile exported from DwarfPlanner\n' +
+                sorted.map(p => `${p.az.toFixed(1)} ${p.alt.toFixed(1)}`).join('\n') + '\n';
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'horizon.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Descargado horizon.txt');
+        }
+
+        /**
+         * ============================================================================
+         * 13. REFRESCO GLOBAL Y EVENTOS
+         * ============================================================================
+         */
+        async function refreshAllData() {
+            await fetchWeatherFor5Days();
+            const now = new Date();
+            const baseDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (now.getHours() < 6) {
+                baseDay.setDate(baseDay.getDate() - 1);
+            }
+
+            const nights = [];
+            for (let i = 0; i < 5; i++) {
+                const d = new Date(baseDay);
+                d.setDate(baseDay.getDate() + i);
+                const astro = computeNightWindow(d);
+                const weatherStats = getNightWeatherSummary(astro.dusk, astro.dawn);
+                nights.push({
+                    date: d,
+                    ...astro,
+                    ...weatherStats
+                });
+            }
+
+            state.nights = nights;
+            applyStaticTranslations();
+            render5DaysStrip();
+            renderSelectedNight();
+        }
+
+        function setupEvents() {
+            document.getElementById('btn-home').addEventListener('click', () => {
+                closeAllModals();
+                state.selectedDayIndex = 0;
+                state.expandedTargetId = null;
+                render5DaysStrip();
+                renderSelectedNight();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            window.addEventListener('popstate', () => {
+                const anyModalOpen =
+                    !document.getElementById('modal-location').classList.contains('hidden') ||
+                    !document.getElementById('modal-horizon').classList.contains('hidden') ||
+                    !document.getElementById('modal-help').classList.contains('hidden');
+
+                if (anyModalOpen) {
+                    closeAllModals();
+                } else if (state.expandedTargetId) {
+                    state.expandedTargetId = null;
+                    renderSelectedNight();
+                }
+            });
+
+            document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+                state.theme = state.theme === 'dark' ? 'light' : 'dark';
+                localStorage.setItem('dp_theme', state.theme);
+                document.documentElement.classList.toggle('dark', state.theme === 'dark');
+            });
+
+            document.getElementById('btn-toggle-lang').addEventListener('click', () => {
+                state.lang = state.lang === 'es' ? 'en' : 'es';
+                localStorage.setItem('dp_lang', state.lang);
+                applyStaticTranslations();
+                render5DaysStrip();
+                renderSelectedNight();
+            });
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', closeAllModals);
+            });
+
+            document.getElementById('btn-open-help').addEventListener('click', () => {
+                pushNavigationState();
+                document.getElementById('modal-help').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-open-location').addEventListener('click', () => {
+                pushNavigationState();
+                document.getElementById('modal-location').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-use-gps').addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    showToast('GPS no disponible');
+                    return;
+                }
+                showToast('Obteniendo GPS...');
+                navigator.geolocation.getCurrentPosition(pos => {
+                    state.location = {
+                        name: 'GPS',
+                        country: '',
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude
+                    };
+                    localStorage.setItem('dp_location', JSON.stringify(state.location));
+                    closeAllModals();
+                    refreshAllData();
+                    showToast('Ubicación GPS actualizada');
+                }, () => {
+                    showToast('Permiso GPS denegado');
+                });
+            });
+
+            async function searchCity() {
+                const q = document.getElementById('city-search-input').value.trim();
+                if (q.length < 2) return;
+                const resultsBox = document.getElementById('city-results');
+                resultsBox.classList.remove('hidden');
+                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Buscando...</div>`;
+
+                try {
+                    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${state.lang}&format=json`);
+                    const data = await res.json();
+                    resultsBox.innerHTML = '';
+                    if (!data.results || data.results.length === 0) {
+                        resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Sin resultados</div>`;
+                        return;
+                    }
+                    data.results.forEach(city => {
+                        const row = document.createElement('button');
+                        row.className = 'w-full p-2.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800 flex justify-between items-center';
+                        row.innerHTML = `
+                            <span class="font-semibold">${city.name} <span class="text-slate-400 font-normal">(${city.admin1 || ''}, ${city.country || ''})</span></span>
+                            <span class="font-mono text-[10px] text-slate-400">${city.latitude.toFixed(1)}°</span>
+                        `;
+                        row.addEventListener('click', () => {
+                            state.location = {
+                                name: city.name,
+                                country: city.country_code || '',
+                                lat: city.latitude,
+                                lon: city.longitude
+                            };
+                            localStorage.setItem('dp_location', JSON.stringify(state.location));
+                            closeAllModals();
+                            refreshAllData();
+                            showToast(`Ubicación: ${city.name}`);
+                        });
+                        resultsBox.appendChild(row);
+                    });
+                } catch (e) {
+                    resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-400">Error de conexión</div>`;
+                }
+            }
+
+            document.getElementById('btn-search-city').addEventListener('click', searchCity);
+            document.getElementById('city-search-input').addEventListener('keydown', e => {
+                if (e.key === 'Enter') searchCity();
+            });
+
+            document.getElementById('btn-open-horizon').addEventListener('click', () => {
+                pushNavigationState();
+                document.getElementById('modal-horizon').classList.remove('hidden');
+                renderHorizonModalControls();
+            });
+
+            const tab8 = document.getElementById('tab-hor-8dir');
+            const tabTxt = document.getElementById('tab-hor-txt');
+            const panel8 = document.getElementById('panel-hor-8dir');
+            const panelTxt = document.getElementById('panel-hor-txt');
+
+            tab8.addEventListener('click', () => {
+                tab8.className = 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm text-red-500';
+                tabTxt.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+                panel8.classList.remove('hidden');
+                panelTxt.classList.add('hidden');
+            });
+
+            tabTxt.addEventListener('click', () => {
+                tabTxt.className = 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm text-red-500';
+                tab8.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+                panelTxt.classList.remove('hidden');
+                panel8.classList.add('hidden');
+            });
+
+            document.getElementById('btn-preset-field').addEventListener('click', () => {
+                state.cardinal8 = [0, 0, 0, 0, 0, 0, 0, 0];
+                state.horizonPoints = state.cardinal8.map((alt, i) => ({ az: i * 45, alt }));
+                renderHorizonModalControls();
+                showToast('Horizonte limpio (0° campo)');
+            });
+
+            document.getElementById('btn-preset-urban').addEventListener('click', () => {
+                state.cardinal8 = [20, 20, 20, 20, 20, 20, 20, 20];
+                state.horizonPoints = state.cardinal8.map((alt, i) => ({ az: i * 45, alt }));
+                renderHorizonModalControls();
+                showToast('Entorno urbano (~20°)');
+            });
+
+            document.getElementById('horizon-file-input').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    document.getElementById('horizon-txt-area').value = ev.target.result;
+                };
+                reader.readAsText(file);
+            });
+
+            document.getElementById('btn-export-txt').addEventListener('click', exportHorizonTxtFile);
+
+            document.getElementById('btn-apply-txt').addEventListener('click', () => {
+                const raw = document.getElementById('horizon-txt-area').value;
+                const pts = parseHorizonText(raw);
+                if (pts.length < 2) {
+                    showToast('Formato no válido (mín. 2 puntos)');
+                    return;
+                }
+                state.horizonPoints = pts;
+                drawHorizonRadar();
+                showToast(`Perfil cargado (${pts.length} puntos)`);
+            });
+
+            document.getElementById('btn-save-horizon').addEventListener('click', () => {
+                localStorage.setItem('dp_horizon', JSON.stringify(state.horizonPoints));
+                localStorage.setItem('dp_cardinal8', JSON.stringify(state.cardinal8));
+                closeAllModals();
+                applyStaticTranslations();
+                renderSelectedNight();
+                showToast('Horizonte guardado');
+            });
+        }
+
+        window.addEventListener('load', () => {
+            document.documentElement.classList.toggle('dark', state.theme === 'dark');
+            pushNavigationState();
+            setupEvents();
+            refreshAllData();
+        });
+    </script>
+</body>
+</html>
