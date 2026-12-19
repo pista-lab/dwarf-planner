@@ -292,7 +292,11 @@
                     <span data-i18n="tab_import_txt">Importar horizon.txt</span>
                 </button>
             </div>
-
+            
+            <a href="./horizon_mapper.html" class="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+                <span>📷 Medir horizonte con cámara y brújula (HorizonMapper)</span>
+            </a>
+            
             <!-- Radar + Presets -->
             <div class="flex items-center justify-around gap-3 my-1 shrink-0 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
                 <canvas id="horizon-radar-canvas" class="w-28 h-28 shrink-0"></canvas>
@@ -2048,6 +2052,14 @@
             document.documentElement.classList.toggle('dark', state.theme === 'dark');
             pushNavigationState();
             setupEvents();
+            const mapperTxt = localStorage.getItem('dp_horizon_from_mapper');
+            if (mapperTxt) {
+                const parsedFromMapper = parseHorizonText(mapperTxt);
+                if (parsedFromMapper.length >= 2) {
+                    state.horizonPoints = parsedFromMapper;
+                    localStorage.setItem('dp_horizon', JSON.stringify(state.horizonPoints));
+                }
+            }
             refreshAllData();
         });
     </script>
