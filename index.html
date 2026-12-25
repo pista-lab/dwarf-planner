@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="theme-color" content="#070a12">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>DwarfPlanner — Planificador para Dwarf Mini</title>
+    <title>Simple Sky Planner — 5-Night Horizon & Target Planner</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="manifest" href="./manifest.json">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -75,19 +78,25 @@
             <!-- FILA 1: Logo/Inicio + Idioma + Tema -->
             <div class="flex items-center justify-between gap-2">
                 <button id="btn-home" class="flex items-center gap-2.5 text-left active:scale-95 transition min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-500 shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M12 9a3 3 0 100 6 3 3 0 000-6z"/>
-                        </svg>
-                    </div>
+                  <img src="./icon-192.png" alt="Simple Sky Planner" class="w-8 h-8 rounded-xl border border-slate-700/60 shrink-0 object-cover">
                     <div class="truncate">
-                        <span class="text-sm font-bold tracking-tight block leading-none">DwarfPlanner</span>
-                        <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">Dwarf Mini · 30mm · 2.13°×1.2°</span>
+                        <span class="text-sm font-bold tracking-tight block leading-none">Simple Sky Planner</span>
+                        <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">5-night targets · Local horizon</span>
                     </div>
+
                 </button>
 
                 <!-- Controles compactos a la derecha -->
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <a href="https://paypal.me/jormorbru" target="_blank" rel="noopener noreferrer"
+                       aria-label="Support Simple Sky Planner"
+                       title="Support on PayPal (voluntary tip)"
+                       class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/15 dark:bg-slate-800/90 dark:hover:bg-rose-500/20 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center text-rose-500 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </a>
+
                     <button id="btn-toggle-lang" class="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono font-bold flex items-center justify-center transition active:scale-95" title="Idioma / Language">
                         ES
                     </button>
@@ -294,7 +303,7 @@
             </div>
             
             <a href="./horizon_mapper.html" class="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
-                <span>📷 Medir horizonte con cámara y brújula (HorizonMapper)</span>
+            <span>Scan horizon with camera & compass (Horizon Mapper)</span>
             </a>
             
             <!-- Radar + Presets -->
@@ -2049,7 +2058,35 @@
         }
 
         window.addEventListener('load', () => {
-            document.documentElement.classList.toggle('dark', state.theme === 'dark');
+// Auto theme from system/browser unless user toggles manually
+const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const savedTheme = localStorage.getItem('dp_theme');
+const manualTheme = localStorage.getItem('dp_theme_manual') === 'true';
+
+function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+}
+
+applyTheme(manualTheme && savedTheme ? savedTheme : (mediaQuery.matches ? 'dark' : 'light'));
+
+mediaQuery.addEventListener('change', (e) => {
+    if (localStorage.getItem('dp_theme_manual') !== 'true') {
+        applyTheme(e.matches ? 'dark' : 'light');
+    }
+});
+
+// Load horizon saved from Horizon Mapper if present
+const mapperTxt = localStorage.getItem('dp_horizon_from_mapper');
+if (mapperTxt) {
+    const parsedFromMapper = parseHorizonText(mapperTxt);
+    if (parsedFromMapper.length >= 2) {
+        state.horizonPoints = parsedFromMapper;
+        localStorage.setItem('dp_horizon', JSON.stringify(state.horizonPoints));
+    }
+}
+
+            
             pushNavigationState();
             setupEvents();
             const mapperTxt = localStorage.getItem('dp_horizon_from_mapper');
