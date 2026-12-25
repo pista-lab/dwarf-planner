@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
@@ -12,10 +12,10 @@
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Librería de cálculo astronómico real -->
+    <!-- Real-time astronomical calculation library -->
     <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 
-    <!-- Fuentes Inter y JetBrains Mono -->
+    <!-- Inter and JetBrains Mono fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
         }
     </script>
     <style>
-        /* Scroll vertical nativo y fluido en Android/iOS */
+        /* Native smooth vertical scrolling on Android/iOS */
         html, body {
             height: auto;
             min-height: 100%;
@@ -43,7 +43,7 @@
             -webkit-overflow-scrolling: touch;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Estilo limpio para deslizadores de horizonte */
+        /* Clean styling for horizon sliders */
         input[type=range] {
             -webkit-appearance: none;
             background: transparent;
@@ -72,21 +72,20 @@
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-[#060911] dark:text-slate-100 font-sans transition-colors duration-200">
 
-    <!-- CABECERA MÓVIL LIMPIA EN 2 FILAS -->
+    <!-- COMPACT 2-ROW MOBILE HEADER -->
     <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#0b101d]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90 px-3 py-2.5">
         <div class="max-w-2xl mx-auto space-y-2">
-            <!-- FILA 1: Logo/Inicio + Idioma + Tema -->
+            <!-- ROW 1: Logo/Home + Language + Theme -->
             <div class="flex items-center justify-between gap-2">
                 <button id="btn-home" class="flex items-center gap-2.5 text-left active:scale-95 transition min-w-0">
-                  <img src="./icon-192.png" alt="Simple Sky Planner" class="w-8 h-8 rounded-xl border border-slate-700/60 shrink-0 object-cover">
+                    <img src="./icon-192.png" alt="Simple Sky Planner" class="w-8 h-8 rounded-xl border border-slate-700/60 shrink-0 object-cover">
                     <div class="truncate">
                         <span class="text-sm font-bold tracking-tight block leading-none">Simple Sky Planner</span>
                         <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">5-night targets · Local horizon</span>
                     </div>
-
                 </button>
 
-                <!-- Controles compactos a la derecha -->
+                <!-- Compact right-side controls -->
                 <div class="flex items-center gap-1.5 shrink-0">
                     <a href="https://paypal.me/jormorbru" target="_blank" rel="noopener noreferrer"
                        aria-label="Support Simple Sky Planner"
@@ -101,7 +100,7 @@
                         ES
                     </button>
 
-                    <button id="btn-toggle-theme" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center transition active:scale-95" title="Cambiar tema">
+                    <button id="btn-toggle-theme" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center transition active:scale-95" title="Toggle theme">
                         <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
                         </svg>
@@ -112,7 +111,7 @@
                 </div>
             </div>
 
-            <!-- FILA 2: Ubicación y Horizonte al 50% de ancho -->
+            <!-- ROW 2: Location and Horizon split 50/50 -->
             <div class="grid grid-cols-2 gap-2">
                 <button id="btn-open-location" class="w-full px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-xs font-medium flex items-center justify-center gap-1.5 min-w-0 transition active:scale-95">
                     <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -132,12 +131,10 @@
         </div>
     </header>
 
-    <!-- CONTENEDOR PRINCIPAL CON 3 TARJETAS UNIFORMES -->
+    <!-- MAIN CONTAINER WITH 3 CARDS -->
     <main class="max-w-2xl mx-auto px-3 pt-3 pb-12 space-y-3.5">
 
-        <!-- =====================================================================
-             TARJETA 1: PRÓXIMOS 5 DÍAS
-             ===================================================================== -->
+        <!-- CARD 1: NEXT 5 DAYS -->
         <section class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 shadow-sm">
             <div class="flex items-center justify-between mb-2.5">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300" data-i18n="next_5_nights">
@@ -149,15 +146,13 @@
             </div>
 
             <div id="days-strip" class="grid grid-cols-5 gap-1.5 sm:gap-2">
-                <!-- 5 tarjetas internas generadas dinámicamente -->
+                <!-- Dynamically generated 5-day cards -->
             </div>
         </section>
 
-        <!-- =====================================================================
-             TARJETA 2: PREVISIÓN DE ESTA NOCHE (GRÁFICA PANORÁMICA ÚNICA)
-             ===================================================================== -->
+        <!-- CARD 2: SELECTED NIGHT FORECAST (FULL-NIGHT PANORAMA CHART) -->
         <section id="selected-night-summary" class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 space-y-3 shadow-sm">
-            <!-- Cabecera del resumen -->
+            <!-- Summary header -->
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
@@ -171,7 +166,7 @@
                     </p>
                 </div>
 
-                <!-- Badge Lunar -->
+                <!-- Moon badge -->
                 <div class="bg-slate-100 dark:bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-right shrink-0">
                     <div class="text-xs font-bold flex items-center justify-end gap-1">
                         <span id="summary-moon-icon">🌓</span>
@@ -183,12 +178,12 @@
                 </div>
             </div>
 
-            <!-- Gráfica SVG Panorámica Única (100% ancho, sin scroll horizontal) -->
+            <!-- Single full-width SVG panorama chart -->
             <div id="night-panorama-container" class="w-full">
-                <!-- Generada por JS -->
+                <!-- Generated by JS -->
             </div>
 
-            <!-- Métricas ambientales compactas de la noche -->
+            <!-- Compact nightly environmental stats -->
             <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-center text-[11px]">
                 <div class="bg-slate-50 dark:bg-slate-900/60 rounded-xl py-1.5 px-2">
                     <span class="text-slate-500 dark:text-slate-400 block text-[10px]" data-i18n="stat_clear_hours">Horas despejadas</span>
@@ -205,17 +200,14 @@
             </div>
         </section>
 
-        <!-- =====================================================================
-             TARJETA 3: TOP 10 OBJETIVOS + BOTÓN DE AYUDA (?) JUNTO AL TÍTULO
-             ===================================================================== -->
+        <!-- CARD 3: TOP 10 TARGETS + HELP BUTTON (?) -->
         <section class="bg-white dark:bg-[#0e1526] border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 shadow-sm">
             <div class="flex items-center justify-between gap-2 mb-3">
                 <div class="flex items-center gap-2">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300" data-i18n="top_targets_title">
                         Top 10 Objetivos
                     </h2>
-                    <!-- Botón circular ? junto al título del ranking -->
-                    <button id="btn-open-help" class="w-5 h-5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-600 dark:text-sky-400 text-[11px] font-bold flex items-center justify-center transition active:scale-90" title="Cómo se ordenan los objetivos">
+                    <button id="btn-open-help" class="w-5 h-5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-600 dark:text-sky-400 text-[11px] font-bold flex items-center justify-center transition active:scale-90" title="How targets are ranked">
                         ?
                     </button>
                 </div>
@@ -225,15 +217,13 @@
             </div>
 
             <div id="targets-list" class="space-y-2">
-                <!-- 10 tarjetas compactas desplegables generadas dinámicamente -->
+                <!-- Dynamically generated expandable target cards -->
             </div>
         </section>
 
     </main>
 
-    <!-- =========================================================================
-         MODAL 1: UBICACIÓN (GPS O BÚSQUEDA DE CIUDAD OPEN-METEO)
-         ========================================================================= -->
+    <!-- MODAL 1: LOCATION (GPS OR OPEN-METEO CITY SEARCH) -->
     <div id="modal-location" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white dark:bg-[#0e1526] w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between">
@@ -260,7 +250,7 @@
 
             <div class="space-y-2">
                 <div class="flex gap-2">
-                    <input id="city-search-input" type="text" placeholder="Ej. Madrid, Granada, Munich..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-red-500">
+                    <input id="city-search-input" type="text" placeholder="e.g. Madrid, Granada, Munich..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-red-500">
                     <button id="btn-search-city" class="px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold hover:bg-slate-700 transition">
                         <span data-i18n="search_btn">Buscar</span>
                     </button>
@@ -275,9 +265,7 @@
         </div>
     </div>
 
-    <!-- =========================================================================
-         MODAL 2: HORIZONTE DE OBSERVACIÓN (8 RUMBOS, CAMPO 0° O IMPORTAR TXT)
-         ========================================================================= -->
+    <!-- MODAL 2: HORIZON PROFILE (8 CARDINAL DIRECTIONS, MAPPER LINK OR TXT IMPORT) -->
     <div id="modal-horizon" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white dark:bg-[#0e1526] w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl max-h-[90dvh] flex flex-col">
             <div class="flex items-center justify-between shrink-0 mb-3">
@@ -292,7 +280,7 @@
                 </button>
             </div>
 
-            <!-- Pestañas -->
+            <!-- Tabs -->
             <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 mb-3 shrink-0">
                 <button id="tab-hor-8dir" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm text-red-500">
                     <span data-i18n="tab_8_dirs">8 Puntos Cardinales</span>
@@ -301,11 +289,11 @@
                     <span data-i18n="tab_import_txt">Importar horizon.txt</span>
                 </button>
             </div>
-            
+
             <a href="./horizon_mapper.html" class="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
-            <span>Scan horizon with camera & compass (Horizon Mapper)</span>
+                <span>Scan horizon with camera & compass (Horizon Mapper)</span>
             </a>
-            
+
             <!-- Radar + Presets -->
             <div class="flex items-center justify-around gap-3 my-1 shrink-0 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
                 <canvas id="horizon-radar-canvas" class="w-28 h-28 shrink-0"></canvas>
@@ -322,14 +310,14 @@
                 </div>
             </div>
 
-            <!-- Contenido Desplazable -->
+            <!-- Scrollable tab content -->
             <div class="flex-1 overflow-y-auto pr-1 mt-2">
-                <!-- PESTAÑA 1: 8 SLIDERS CARDINALES -->
+                <!-- TAB 1: 8 CARDINAL SLIDERS -->
                 <div id="panel-hor-8dir" class="space-y-2.5 py-1">
                     <div id="cardinal-sliders-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </div>
 
-                <!-- PESTAÑA 2: IMPORTAR O PEGAR HORIZON.TXT -->
+                <!-- TAB 2: IMPORT / PASTE HORIZON.TXT -->
                 <div id="panel-hor-txt" class="hidden space-y-3 py-2">
                     <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="txt_help">
                         Sube o pega el archivo <code class="text-red-400">horizon.txt</code> (pares <code>Azimut Altitud</code>).
@@ -358,9 +346,7 @@
         </div>
     </div>
 
-    <!-- =========================================================================
-         MODAL 3: AYUDA Y CRITERIO DE ORDENACIÓN (?)
-         ========================================================================= -->
+    <!-- MODAL 3: HELP & RANKING CRITERIA (?) -->
     <div id="modal-help" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white dark:bg-[#0e1526] w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xl max-h-[88dvh] flex flex-col">
             <div class="flex items-center justify-between shrink-0 mb-3">
@@ -415,13 +401,13 @@
 
     <!-- TOAST -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl border border-slate-700">
-        <span id="toast-msg">Guardado</span>
+        <span id="toast-msg">Saved</span>
     </div>
 
     <script>
         /**
          * ============================================================================
-         * 1. DICCIONARIO BILINGÜE (ES / EN)
+         * 1. BILINGUAL DICTIONARY (ES / EN)
          * ============================================================================
          */
         const I18N = {
@@ -563,7 +549,7 @@
 
         /**
          * ============================================================================
-         * 2. CATÁLOGO DE OBJETOS (22 OBJETOS REALES + CENTRO DE LA VÍA LÁCTEA)
+         * 2. TARGET CATALOG (22 REAL OBJECTS + MILKY WAY CORE)
          * ============================================================================
          */
         const TARGET_CATALOG = [
@@ -596,7 +582,7 @@
 
         /**
          * ============================================================================
-         * 3. ESTADO GLOBAL Y PERSISTENCIA
+         * 3. GLOBAL STATE & PERSISTENCE
          * ============================================================================
          */
         const state = {
@@ -621,7 +607,7 @@
 
         /**
          * ============================================================================
-         * 4. INTERPOLACIÓN DEL HORIZONTE
+         * 4. HORIZON INTERPOLATION
          * ============================================================================
          */
         function getHorizonAltAtAzimuth(az) {
@@ -655,7 +641,7 @@
 
         /**
          * ============================================================================
-         * 5. MOTOR ASTRONÓMICO (ASTRONOMY-ENGINE)
+         * 5. ASTRONOMY ENGINE
          * ============================================================================
          */
         function getObserver() {
@@ -726,7 +712,7 @@
             const moonRiseEvt = Astronomy.SearchRiseSet('Moon', observer, +1, startSearch, 1.2);
             const moonSetEvt = Astronomy.SearchRiseSet('Moon', observer, -1, startSearch, 1.2);
 
-            // Serie horaria de la Luna durante la noche para la gráfica panorámica
+            // Hourly Moon altitude series for the panorama chart
             const moonCurve = [];
             let moonUpHours = 0;
             for (let t = dusk.getTime(); t <= dawn.getTime(); t += 30 * 60000) {
@@ -751,7 +737,7 @@
 
         /**
          * ============================================================================
-         * 6. PRONÓSTICO METEOROLÓGICO (OPEN-METEO)
+         * 6. WEATHER FORECAST (OPEN-METEO)
          * ============================================================================
          */
         async function fetchWeatherFor5Days() {
@@ -830,7 +816,7 @@
 
         /**
          * ============================================================================
-         * 7. GRÁFICA PANORÁMICA ÚNICA DE TODA LA NOCHE (NUBES + ALTURA LUNA)
+         * 7. FULL-NIGHT PANORAMA CHART (CLOUDS + MOON ALTITUDE)
          * ============================================================================
          */
         function buildNightPanoramaSVG(night) {
@@ -851,7 +837,7 @@
             const toYCloud = (pct) => padT + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH;
             const toYMoon = (alt) => padT + plotH - (Math.max(0, Math.min(90, alt)) / 90) * plotH;
 
-            // 1. Polígono de nubosidad (0% a 100%)
+            // 1. Cloud cover polygon (0% to 100%)
             let cloudAreaD = `M ${toX(0, cPts.length).toFixed(1)} ${toYCloud(0).toFixed(1)} `;
             let cloudLineD = '';
             cPts.forEach((p, i) => {
@@ -862,7 +848,7 @@
             });
             cloudAreaD += `L ${toX(cPts.length - 1, cPts.length).toFixed(1)} ${toYCloud(0).toFixed(1)} Z`;
 
-            // 2. Línea discontinua amarilla/dorada de altura lunar (solo cuando alt > 0)
+            // 2. Dashed golden Moon altitude curve (only when alt > 0)
             let moonSegmentsSvg = '';
             if (night.moonPct >= 8 && mPts.length > 1) {
                 for (let i = 0; i < mPts.length - 1; i++) {
@@ -878,11 +864,11 @@
                 }
             }
 
-            // 3. Línea de umbral 35% de nubes (válido para astrofotografía)
+            // 3. Cloud threshold reference lines
             const y35 = toYCloud(35).toFixed(1);
             const y50 = toYCloud(50).toFixed(1);
 
-            // 4. Etiquetas eje X (Inicio, 1/3, 2/3, Fin)
+            // 4. X-axis time ticks
             const tickIndices = [0, Math.floor(cPts.length / 3), Math.floor((cPts.length * 2) / 3), cPts.length - 1];
             const xLabelsSvg = tickIndices.map(idx => {
                 const x = toX(idx, cPts.length).toFixed(1);
@@ -900,27 +886,27 @@
                             </linearGradient>
                         </defs>
 
-                        <!-- Rejilla horizontal -->
+                        <!-- Horizontal grid -->
                         <line x1="${padL}" y1="${y50}" x2="${W - padR}" y2="${y50}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3,3" stroke-width="1" />
                         <text x="${padL - 4}" y="${parseFloat(y50) + 3}" text-anchor="end" fill="#64748b" font-size="8" font-family="JetBrains Mono, monospace">50%</text>
 
-                        <!-- Umbral 35% nubes -->
+                        <!-- 35% cloud threshold -->
                         <line x1="${padL}" y1="${y35}" x2="${W - padR}" y2="${y35}" stroke="rgba(16,185,129,0.45)" stroke-dasharray="2,2" stroke-width="1" />
                         <text x="${padL - 4}" y="${parseFloat(y35) + 3}" text-anchor="end" fill="#10b981" font-size="8" font-family="JetBrains Mono, monospace">35%</text>
 
-                        <!-- Área y curva de nubosidad -->
+                        <!-- Cloud area and curve -->
                         <path d="${cloudAreaD}" fill="url(#cloudGrad)" />
                         <path d="${cloudLineD}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round" />
 
-                        <!-- Curva de altura de la Luna -->
+                        <!-- Moon altitude curve -->
                         ${moonSegmentsSvg}
 
-                        <!-- Eje X horas -->
+                        <!-- X axis -->
                         <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.3)" stroke-width="1" />
                         ${xLabelsSvg}
                     </svg>
 
-                    <!-- Leyenda compacta -->
+                    <!-- Compact legend -->
                     <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-1 mt-1 border-t border-slate-200/70 dark:border-slate-800/80">
                         <span class="flex items-center gap-1.5">
                             <span class="w-2.5 h-2 rounded-sm bg-slate-400/60 border border-slate-400"></span>
@@ -937,7 +923,7 @@
 
         /**
          * ============================================================================
-         * 8. CÁLCULO DEL TOP 10 (CON IMPULSO A OBJETOS TENUES EN NOCHES OSCURAS LARGAS)
+         * 8. TOP 10 RANKING (WITH DARK-NIGHT BOOST FOR FAINT TARGETS)
          * ============================================================================
          */
         const MIN_IMAGING_ALT = 15;
@@ -949,7 +935,6 @@
             const { dusk, dawn, midNight, moonPct, clearHours, moonUpHours } = nightInfo;
             const stepMs = 15 * 60 * 1000;
 
-            // Determinar si es una noche oscura y despejada larga (>= 4h despejadas y baja interferencia lunar)
             const lowMoonInterference = moonPct < 45 || moonUpHours <= 2.5;
             const isDarkLongNight = clearHours >= 4.0 && lowMoonInterference;
 
@@ -1006,7 +991,6 @@
                     };
                 });
 
-                // Incluir si al menos supera horizonte + 15° durante 30 minutos
                 const anyAboveSamples = curvePoints.filter(p => p.alt >= Math.max(p.horizonAlt, MIN_IMAGING_ALT)).length;
                 if (anyAboveSamples >= 2) {
                     const optimalMinutes = optimalSamples * 15;
@@ -1022,18 +1006,17 @@
                     const durationScore = Math.min(38, (effectiveMin / 240) * 38);
                     const altScore = Math.min(18, (maxAlt / 75) * 18);
 
-                    // Ajuste adaptativo según tipo de noche (oscura larga vs. con Luna/corta)
                     let adaptiveBonus = 0;
                     let hasDarkNightBadge = false;
                     if (item.isFaint) {
                         if (isDarkLongNight && optimalMinutes >= 150) {
-                            adaptiveBonus = 18; // Impulso a nebulosas tenues y galaxias extensas
+                            adaptiveBonus = 18;
                             hasDarkNightBadge = true;
                         } else if (!lowMoonInterference) {
-                            adaptiveBonus = -14; // Penalización si hay Luna brillante
+                            adaptiveBonus = -14;
                         }
                     } else if (!lowMoonInterference) {
-                        adaptiveBonus = 8; // Impulso a cúmulos y núcleos brillantes con Luna
+                        adaptiveBonus = 8;
                     }
 
                     let moonPenalty = 0;
@@ -1043,7 +1026,6 @@
 
                     const totalScore = framingScore + durationScore + altScore + adaptiveBonus - moonPenalty;
 
-                    // Ventana horaria prioritaria: primero óptima (verde), si no parcial (ámbar), si no todo el paso
                     let wStart = firstOptimal || firstUsable;
                     let wEnd = lastOptimal || lastUsable;
                     if (!wStart) {
@@ -1069,7 +1051,6 @@
                 }
             });
 
-            // Añadir la Luna si ilumina >= 15%
             if (moonPct >= 15) {
                 let firstOpt = null, lastOpt = null, firstVis = null, lastVis = null;
                 let optSamples = 0, visSamples = 0, maxAlt = -90, peakTime = midNight;
@@ -1125,7 +1106,6 @@
                 }
             }
 
-            // Detección de conjunciones cercanas (< 5°)
             const planets = [
                 { key: 'Venus', es: 'Venus', en: 'Venus' },
                 { key: 'Mars', es: 'Marte', en: 'Mars' },
@@ -1191,7 +1171,7 @@
 
         /**
          * ============================================================================
-         * 9. GRÁFICA DE CAMPANA DE ALTITUD INDIVIDUAL POR OBJETO
+         * 9. PER-TARGET ALTITUDE BELL CURVE SVG
          * ============================================================================
          */
         function buildAltitudeBellCurveSVG(target) {
@@ -1302,7 +1282,7 @@
 
         /**
          * ============================================================================
-         * 10. MINIATURAS A ESCALA DEL SENSOR DWARF MINI (2.13° x 1.2°)
+         * 10. FOV-SCALED THUMBNAILS (2.13° x 1.2° REFERENCE)
          * ============================================================================
          */
         function drawTargetThumbnail(canvas, target) {
@@ -1434,7 +1414,7 @@
 
         /**
          * ============================================================================
-         * 11. RENDERIZADO DE LAS 3 TARJETAS DE LA INTERFAZ
+         * 11. UI RENDERING
          * ============================================================================
          */
         function t(key) {
@@ -1531,10 +1511,8 @@
             document.getElementById('summary-moon-rise').textContent = `↑ ${formatTimeHHMM(night.moonRise)}`;
             document.getElementById('summary-moon-set').textContent = `↓ ${formatTimeHHMM(night.moonSet)}`;
 
-            // Gráfica panorámica única
             document.getElementById('night-panorama-container').innerHTML = buildNightPanoramaSVG(night);
 
-            // Métricas ambientales de la noche
             document.getElementById('night-stat-clear').textContent = `${night.clearHours}h`;
             document.getElementById('night-stat-temphum').textContent = `${night.minTemp}°C · ${night.avgHumidity}%`;
             document.getElementById('night-stat-wind').textContent = `${night.maxGusts} km/h`;
@@ -1695,7 +1673,7 @@
 
         /**
          * ============================================================================
-         * 12. MODALES Y NAVEGACIÓN MÓVIL
+         * 12. MODALS & MOBILE NAVIGATION
          * ============================================================================
          */
         function pushNavigationState() {
@@ -1818,7 +1796,7 @@
 
         function exportHorizonTxtFile() {
             const sorted = [...state.horizonPoints].sort((a, b) => a.az - b.az);
-            const content = '# Horizon profile exported from DwarfPlanner\n' +
+            const content = '# Horizon profile exported from Simple Sky Planner\n' +
                 sorted.map(p => `${p.az.toFixed(1)} ${p.alt.toFixed(1)}`).join('\n') + '\n';
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -1829,12 +1807,12 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('Descargado horizon.txt');
+            showToast('horizon.txt downloaded');
         }
 
         /**
          * ============================================================================
-         * 13. REFRESCO GLOBAL Y EVENTOS
+         * 13. GLOBAL REFRESH & EVENT LISTENERS
          * ============================================================================
          */
         async function refreshAllData() {
@@ -1891,6 +1869,7 @@
             document.getElementById('btn-toggle-theme').addEventListener('click', () => {
                 state.theme = state.theme === 'dark' ? 'light' : 'dark';
                 localStorage.setItem('dp_theme', state.theme);
+                localStorage.setItem('dp_theme_manual', 'true');
                 document.documentElement.classList.toggle('dark', state.theme === 'dark');
             });
 
@@ -1918,10 +1897,10 @@
 
             document.getElementById('btn-use-gps').addEventListener('click', () => {
                 if (!navigator.geolocation) {
-                    showToast('GPS no disponible');
+                    showToast('GPS unavailable');
                     return;
                 }
-                showToast('Obteniendo GPS...');
+                showToast('Getting GPS...');
                 navigator.geolocation.getCurrentPosition(pos => {
                     state.location = {
                         name: 'GPS',
@@ -1932,9 +1911,9 @@
                     localStorage.setItem('dp_location', JSON.stringify(state.location));
                     closeAllModals();
                     refreshAllData();
-                    showToast('Ubicación GPS actualizada');
+                    showToast('GPS location updated');
                 }, () => {
-                    showToast('Permiso GPS denegado');
+                    showToast('GPS permission denied');
                 });
             });
 
@@ -1943,14 +1922,14 @@
                 if (q.length < 2) return;
                 const resultsBox = document.getElementById('city-results');
                 resultsBox.classList.remove('hidden');
-                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Buscando...</div>`;
+                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Searching...</div>`;
 
                 try {
                     const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${state.lang}&format=json`);
                     const data = await res.json();
                     resultsBox.innerHTML = '';
                     if (!data.results || data.results.length === 0) {
-                        resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Sin resultados</div>`;
+                        resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">No results</div>`;
                         return;
                     }
                     data.results.forEach(city => {
@@ -1970,12 +1949,12 @@
                             localStorage.setItem('dp_location', JSON.stringify(state.location));
                             closeAllModals();
                             refreshAllData();
-                            showToast(`Ubicación: ${city.name}`);
+                            showToast(`Location: ${city.name}`);
                         });
                         resultsBox.appendChild(row);
                     });
                 } catch (e) {
-                    resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-400">Error de conexión</div>`;
+                    resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-400">Connection error</div>`;
                 }
             }
 
@@ -2013,14 +1992,14 @@
                 state.cardinal8 = [0, 0, 0, 0, 0, 0, 0, 0];
                 state.horizonPoints = state.cardinal8.map((alt, i) => ({ az: i * 45, alt }));
                 renderHorizonModalControls();
-                showToast('Horizonte limpio (0° campo)');
+                showToast('Open field (0°)');
             });
 
             document.getElementById('btn-preset-urban').addEventListener('click', () => {
                 state.cardinal8 = [20, 20, 20, 20, 20, 20, 20, 20];
                 state.horizonPoints = state.cardinal8.map((alt, i) => ({ az: i * 45, alt }));
                 renderHorizonModalControls();
-                showToast('Entorno urbano (~20°)');
+                showToast('Urban surroundings (~20°)');
             });
 
             document.getElementById('horizon-file-input').addEventListener('change', (e) => {
@@ -2039,12 +2018,12 @@
                 const raw = document.getElementById('horizon-txt-area').value;
                 const pts = parseHorizonText(raw);
                 if (pts.length < 2) {
-                    showToast('Formato no válido (mín. 2 puntos)');
+                    showToast('Invalid format (min. 2 points)');
                     return;
                 }
                 state.horizonPoints = pts;
                 drawHorizonRadar();
-                showToast(`Perfil cargado (${pts.length} puntos)`);
+                showToast(`Profile loaded (${pts.length} points)`);
             });
 
             document.getElementById('btn-save-horizon').addEventListener('click', () => {
@@ -2053,42 +2032,30 @@
                 closeAllModals();
                 applyStaticTranslations();
                 renderSelectedNight();
-                showToast('Horizonte guardado');
+                showToast('Horizon saved');
             });
         }
 
         window.addEventListener('load', () => {
-// Auto theme from system/browser unless user toggles manually
-const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-const savedTheme = localStorage.getItem('dp_theme');
-const manualTheme = localStorage.getItem('dp_theme_manual') === 'true';
+            // Auto theme from system/browser unless user toggles manually
+            const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+            const savedTheme = localStorage.getItem('dp_theme');
+            const manualTheme = localStorage.getItem('dp_theme_manual') === 'true';
 
-function applyTheme(theme) {
-    state.theme = theme;
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-}
+            function applyTheme(theme) {
+                state.theme = theme;
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            }
 
-applyTheme(manualTheme && savedTheme ? savedTheme : (mediaQuery.matches ? 'dark' : 'light'));
+            applyTheme(manualTheme && savedTheme ? savedTheme : (mediaQuery.matches ? 'dark' : 'light'));
 
-mediaQuery.addEventListener('change', (e) => {
-    if (localStorage.getItem('dp_theme_manual') !== 'true') {
-        applyTheme(e.matches ? 'dark' : 'light');
-    }
-});
+            mediaQuery.addEventListener('change', (e) => {
+                if (localStorage.getItem('dp_theme_manual') !== 'true') {
+                    applyTheme(e.matches ? 'dark' : 'light');
+                }
+            });
 
-// Load horizon saved from Horizon Mapper if present
-const mapperTxt = localStorage.getItem('dp_horizon_from_mapper');
-if (mapperTxt) {
-    const parsedFromMapper = parseHorizonText(mapperTxt);
-    if (parsedFromMapper.length >= 2) {
-        state.horizonPoints = parsedFromMapper;
-        localStorage.setItem('dp_horizon', JSON.stringify(state.horizonPoints));
-    }
-}
-
-            
-            pushNavigationState();
-            setupEvents();
+            // Load horizon saved from Horizon Mapper if present
             const mapperTxt = localStorage.getItem('dp_horizon_from_mapper');
             if (mapperTxt) {
                 const parsedFromMapper = parseHorizonText(mapperTxt);
@@ -2097,6 +2064,9 @@ if (mapperTxt) {
                     localStorage.setItem('dp_horizon', JSON.stringify(state.horizonPoints));
                 }
             }
+
+            pushNavigationState();
+            setupEvents();
             refreshAllData();
         });
     </script>
