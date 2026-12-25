@@ -1,0 +1,22 @@
+{
+  "name": "Simple Sky Planner",
+  "short_name": "SkyPlanner",
+  "description": "5-night astronomy target planner with local horizon scanning and zero server upload.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060911",
+  "theme_color": "#0b101d",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
