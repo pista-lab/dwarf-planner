@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#090d16">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>HorizonMapper - Mapeador de Horizonte Astronómico</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="manifest" href="./manifest.json">
+    <title>Horizon Mapper — Simple Sky Planner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,37 +78,37 @@
 </head>
 <body class="h-[100dvh] w-screen overflow-hidden flex flex-col font-sans bg-astro-bg text-slate-100">
 
-    <!-- BARRA SUPERIOR -->
+    <!-- TOP BAR -->
     <header class="z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-            <a href="./index.html" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shrink-0" title="Volver a DwarfPlanner">
+            <a href="./index.html" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 shrink-0" title="Back to Simple Sky Planner">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
             </a>
             <div class="min-w-0">
-                <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-none truncate">HorizonMapper</h1>
+                <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-none truncate">Horizon Mapper</h1>
                 <span id="status-badge" class="text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5 truncate">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                    Iniciando...
+                    Starting...
                 </span>
             </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-lock-compass" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
-                Fijar
+                Lock
             </button>
             <button id="btn-toggle-sim" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
                 Sim
             </button>
             <button id="btn-open-map" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-950/50 flex items-center gap-1.5 transition active:scale-95">
-                <span>Mapa (<span id="point-count-badge">0</span>)</span>
+                <span>Map (<span id="point-count-badge">0</span>)</span>
             </button>
         </div>
     </header>
 
-    <!-- ÁREA AR -->
+    <!-- AR VIEWPORT -->
     <main id="ar-viewport" class="relative flex-1 w-full overflow-hidden bg-slate-950">
         <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
 
@@ -115,7 +118,7 @@
 
         <canvas id="ar-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
 
-        <!-- RETÍCULA CENTRAL -->
+        <!-- CENTER RETICLE -->
         <div class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
             <div class="relative flex items-center justify-center">
                 <div class="w-16 h-16 rounded-full border border-red-500/60 reticle-pulse"></div>
@@ -134,24 +137,24 @@
             </div>
         </div>
 
-        <!-- BANNER SENSORES -->
+        <!-- SENSOR BANNER -->
         <div id="alert-banner" class="hidden absolute top-3 left-3 right-3 z-30 bg-amber-950/90 backdrop-blur-md border border-amber-500/50 rounded-xl p-3 text-xs text-amber-100 shadow-xl flex items-start justify-between gap-2">
             <div class="flex-1">
-                <p id="alert-banner-title" class="font-semibold text-amber-300">Modo Simulación Activo</p>
+                <p id="alert-banner-title" class="font-semibold text-amber-300">Simulation Mode Active</p>
                 <p id="alert-banner-desc" class="mt-0.5 text-amber-100/90 leading-relaxed">
-                    No se detectaron sensores o cámara. Arrastra o usa los controles inferiores.
+                    Camera or sensors unavailable. Drag the view or use the controls below.
                 </p>
             </div>
             <button id="btn-retry-sensors" class="shrink-0 px-2.5 py-1.5 bg-amber-500 text-slate-950 font-semibold rounded-lg text-xs">
-                Activar
+                Enable
             </button>
         </div>
 
-        <!-- OFFSET BRÚJULA -->
+        <!-- COMPASS OFFSET DRAWER -->
         <div id="offset-drawer" class="hidden absolute bottom-3 left-3 right-3 z-30 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-2xl p-3.5 shadow-2xl">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-200">Ajuste fino de Brújula (Desvío magnético)</span>
-                <button id="btn-close-offset" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Listo</button>
+                <span class="text-xs font-semibold text-slate-200">Compass Offset (Magnetic deviation)</span>
+                <button id="btn-close-offset" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Done</button>
             </div>
             <div class="flex items-center gap-3">
                 <button id="btn-offset-minus" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 font-mono font-bold text-lg">-1°</button>
@@ -163,23 +166,23 @@
             </div>
         </div>
 
-        <!-- CONTROLES SIMULADOR -->
+        <!-- SIMULATOR CONTROLS -->
         <div id="sim-controls" class="hidden absolute bottom-3 left-3 right-3 z-20 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 shadow-xl">
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                <span>Simulador de Orientación (o arrastra el fondo)</span>
-                <button id="btn-load-demo" class="text-sky-400 hover:underline font-medium">Cargar terraza ejemplo</button>
+                <span>Orientation Simulator (or drag the backdrop)</span>
+                <button id="btn-load-demo" class="text-sky-400 hover:underline font-medium">Load sample terrace</button>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <div class="flex justify-between text-xs font-mono mb-1">
-                        <span class="text-slate-400">Azimut</span>
+                        <span class="text-slate-400">Azimuth</span>
                         <span id="sim-az-val" class="text-red-400 font-bold">180°</span>
                     </div>
                     <input id="sim-az-slider" type="range" min="0" max="359" value="180" class="w-full">
                 </div>
                 <div>
                     <div class="flex justify-between text-xs font-mono mb-1">
-                        <span class="text-slate-400">Altitud</span>
+                        <span class="text-slate-400">Altitude</span>
                         <span id="sim-alt-val" class="text-sky-400 font-bold">15°</span>
                     </div>
                     <input id="sim-alt-slider" type="range" min="-15" max="85" value="15" class="w-full">
@@ -188,38 +191,38 @@
         </div>
     </main>
 
-    <!-- BARRA INFERIOR -->
+    <!-- BOTTOM BAR -->
     <footer class="z-30 bg-slate-950 border-t border-slate-800/90 px-4 py-3 shrink-0">
         <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
             <button id="btn-open-offset" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95">
                 <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                 </svg>
-                <span class="text-[10px] mt-0.5 font-medium">Brújula</span>
+                <span class="text-[10px] mt-0.5 font-medium">Compass</span>
             </button>
 
             <button id="btn-capture-point" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-base shadow-lg shadow-red-950/60 border border-red-400/30 flex items-center justify-center gap-2 transition active:scale-95">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>Marcar Punto</span>
+                <span>Capture Point</span>
             </button>
 
             <button id="btn-undo-point" class="flex flex-col items-center justify-center px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition active:scale-95 disabled:opacity-40">
                 <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
                 </svg>
-                <span class="text-[10px] mt-0.5 font-medium">Deshacer</span>
+                <span class="text-[10px] mt-0.5 font-medium">Undo</span>
             </button>
         </div>
     </footer>
 
-    <!-- MODAL MAPA Y EXPORTACIÓN -->
+    <!-- MAP & EXPORT MODAL -->
     <div id="map-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-lg flex flex-col">
         <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
             <div>
-                <h2 class="text-base font-bold text-white">Perfil de Horizonte y Exportación</h2>
-                <p class="text-xs text-slate-400">Vista cenital 360°</p>
+                <h2 class="text-base font-bold text-white">Horizon Profile & Export</h2>
+                <p class="text-xs text-slate-400">360° zenith view</p>
             </div>
             <button id="btn-close-map" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -231,9 +234,9 @@
         <div class="flex-1 overflow-y-auto p-4 space-y-5 max-w-2xl mx-auto w-full">
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center">
                 <div class="w-full flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Proyección Polar</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Polar Projection</span>
                     <span id="sky-visibility-stat" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                        Cielo despejado: 100%
+                        Clear sky: 100%
                     </span>
                 </div>
                 <div class="relative w-full max-w-[300px] aspect-square my-2">
@@ -242,25 +245,25 @@
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <button id="btn-use-in-dwarf" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
-                    <span>Usar en DwarfPlanner</span>
+                <button id="btn-use-in-planner" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+                    <span>Use in Planner</span>
                 </button>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                     <button id="btn-download-txt" class="py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>Descargar horizon.txt</span>
+                        <span>Download horizon.txt</span>
                     </button>
                     <button id="btn-copy-data" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>Copiar coordenadas</span>
+                        <span>Copy coordinates</span>
                     </button>
                 </div>
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
                 <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-sm font-semibold text-white">Puntos Registrados (<span id="table-point-count">0</span>)</h3>
+                    <h3 class="text-sm font-semibold text-white">Recorded Points (<span id="table-point-count">0</span>)</h3>
                     <button id="btn-clear-all" class="text-xs text-red-400 hover:text-red-300 font-medium px-2.5 py-1 rounded-lg bg-red-950/40 border border-red-500/20">
-                        Limpiar todo
+                        Clear all
                     </button>
                 </div>
 
@@ -268,10 +271,10 @@
                     <table class="w-full text-left border-collapse text-xs font-mono">
                         <thead class="bg-slate-950 text-slate-400 sticky top-0">
                             <tr>
-                                <th class="py-2 px-3">Azimut (°)</th>
-                                <th class="py-2 px-3">Altitud (°)</th>
-                                <th class="py-2 px-3">Rumbo</th>
-                                <th class="py-2 px-3 text-right">Acción</th>
+                                <th class="py-2 px-3">Azimuth (°)</th>
+                                <th class="py-2 px-3">Altitude (°)</th>
+                                <th class="py-2 px-3">Bearing</th>
+                                <th class="py-2 px-3 text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody id="points-table-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
@@ -283,7 +286,7 @@
 
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/95 border border-slate-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="toast-msg">Punto guardado</span>
+        <span id="toast-msg">Point saved</span>
     </div>
 
     <script>
@@ -305,8 +308,8 @@
         };
 
         const STORAGE_KEY = 'horizon_mapper_points_v1';
-        const DWARF_HORIZON_KEY = 'dp_horizon';
-        const DWARF_MAPPER_KEY = 'dp_horizon_from_mapper';
+        const PLANNER_HORIZON_KEY = 'dp_horizon';
+        const PLANNER_MAPPER_KEY = 'dp_horizon_from_mapper';
 
         const dom = {
             video: document.getElementById('camera-video'),
@@ -356,7 +359,7 @@
         }
 
         function getCardinalDirection(az) {
-            const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+            const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
             const index = Math.round(normalizeAzimuth(az) / 22.5) % 16;
             return dirs[index];
         }
@@ -395,7 +398,7 @@
 
         async function initCamera() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                enableSimulationMode('Cámara no disponible en este navegador o contexto sin HTTPS.');
+                enableSimulationMode('Camera unavailable in this browser or without HTTPS.');
                 return;
             }
             try {
@@ -412,7 +415,7 @@
                 state.cameraActive = false;
                 dom.video.classList.add('hidden');
                 dom.simBackdrop.classList.remove('hidden');
-                enableSimulationMode('Sin acceso a cámara. Usando vista simulada.');
+                enableSimulationMode('No camera access. Using simulated view.');
             }
         }
 
@@ -433,7 +436,6 @@
             const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
             heading = normalizeAzimuth(heading + screenAngle);
 
-            // Zona muerta (deadband) para evitar que el Norte baile con el móvil quieto
             if (state.lastAcceptedAz === null || Math.abs(angleDiff(heading, state.lastAcceptedAz)) >= 1.5) {
                 state.lastAcceptedAz = heading;
             }
@@ -454,7 +456,7 @@
             }
             setTimeout(() => {
                 if (!state.hasSensorData && !state.isSimMode) {
-                    enableSimulationMode('No se detectaron sensores en este dispositivo. Modo simulador activo.');
+                    enableSimulationMode('No orientation sensors detected. Simulator mode active.');
                 }
             }, 1800);
         }
@@ -482,16 +484,16 @@
 
         function updateStatusBadge() {
             if (state.compassLocked) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span> Brújula fijada`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span> Compass locked`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-red-400 flex items-center gap-1 mt-0.5 truncate';
             } else if (state.isSimMode) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Modo Simulador`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Simulator mode`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-amber-400 flex items-center gap-1 mt-0.5 truncate';
             } else if (state.hasSensorData && state.cameraActive) {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> AR estabilizada`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> AR stabilized`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-emerald-400 flex items-center gap-1 mt-0.5 truncate';
             } else {
-                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span> Sensores activos`;
+                dom.statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 inline-block"></span> Sensors active`;
                 dom.statusBadge.className = 'text-[10px] font-mono text-sky-400 flex items-center gap-1 mt-0.5 truncate';
             }
         }
@@ -501,7 +503,7 @@
             const finalAlt = parseFloat(state.currentAlt.toFixed(1));
             state.points.push({ id: Date.now() + Math.random(), az, alt: finalAlt });
             savePoints();
-            showToast(`Punto marcado: Az ${az}° / Alt ${finalAlt}°`);
+            showToast(`Point saved: Az ${az}° / Alt ${finalAlt}°`);
             if (navigator.vibrate) navigator.vibrate(35);
         }
 
@@ -509,7 +511,7 @@
             if (!state.points.length) return;
             const removed = state.points.pop();
             savePoints();
-            showToast(`Eliminado (${removed.az}°, ${removed.alt}°)`);
+            showToast(`Removed (${removed.az}°, ${removed.alt}°)`);
         }
 
         function deletePointById(id) {
@@ -530,7 +532,7 @@
                 { id: 7, az: 270, alt: 6.0 }, { id: 8, az: 315, alt: 12.0 }
             ];
             savePoints();
-            showToast('Ejemplo cargado (8 puntos)');
+            showToast('Sample terrace loaded (8 points)');
         }
 
         function resizeCanvases() {
@@ -583,8 +585,8 @@
             const cardinals = [
                 { az: 0, label: 'N', major: true }, { az: 45, label: 'NE', major: false },
                 { az: 90, label: 'E', major: true }, { az: 135, label: 'SE', major: false },
-                { az: 180, label: 'S', major: true }, { az: 225, label: 'SO', major: false },
-                { az: 270, label: 'O', major: true }, { az: 315, label: 'NO', major: false }
+                { az: 180, label: 'S', major: true }, { az: 225, label: 'SW', major: false },
+                { az: 270, label: 'W', major: true }, { az: 315, label: 'NW', major: false }
             ];
             cardinals.forEach(c => {
                 const proj = projectToScreen(c.az, 0, w, h);
@@ -672,9 +674,9 @@
 
                 const avgAlt = sorted.reduce((acc, p) => acc + Math.max(0, p.alt), 0) / sorted.length;
                 const skyPct = Math.max(0, Math.min(100, Math.round((1 - Math.sin(avgAlt * Math.PI / 180)) * 100)));
-                dom.skyVisibilityStat.textContent = `Cielo despejado: ~${skyPct}%`;
+                dom.skyVisibilityStat.textContent = `Clear sky: ~${skyPct}%`;
             } else {
-                dom.skyVisibilityStat.textContent = `Cielo despejado: 100%`;
+                dom.skyVisibilityStat.textContent = 'Clear sky: 100%';
             }
         }
 
@@ -682,7 +684,7 @@
             const sorted = getSortedPoints();
             dom.pointsTableBody.innerHTML = '';
             if (!sorted.length) {
-                dom.pointsTableBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 font-sans">Sin puntos registrados.</td></tr>`;
+                dom.pointsTableBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 font-sans">No points recorded yet.</td></tr>`;
                 return;
             }
             sorted.forEach(pt => {
@@ -691,7 +693,7 @@
                     <td class="py-2.5 px-3 font-semibold text-red-400">${pt.az.toFixed(1)}°</td>
                     <td class="py-2.5 px-3 font-semibold text-sky-400">${pt.alt.toFixed(1)}°</td>
                     <td class="py-2.5 px-3 text-slate-400">${getCardinalDirection(pt.az)}</td>
-                    <td class="py-2.5 px-3 text-right"><button data-del-id="${pt.id}" class="text-slate-400 hover:text-red-400 px-2 py-1 rounded bg-slate-800/80">Borrar</button></td>
+                    <td class="py-2.5 px-3 text-right"><button data-del-id="${pt.id}" class="text-slate-400 hover:text-red-400 px-2 py-1 rounded bg-slate-800/80">Delete</button></td>
                 `;
                 dom.pointsTableBody.appendChild(tr);
             });
@@ -702,53 +704,53 @@
 
         function generateHorizonText() {
             const sorted = getSortedPoints();
-            return '# HorizonMapper\n' + sorted.map(p => `${p.az.toFixed(1)} ${Math.max(0, p.alt).toFixed(1)}`).join('\n') + '\n';
+            return '# Horizon Mapper\n' + sorted.map(p => `${p.az.toFixed(1)} ${Math.max(0, p.alt).toFixed(1)}`).join('\n') + '\n';
         }
 
-        function useInDwarfPlanner() {
+        function useInPlanner() {
             const sorted = getSortedPoints();
             if (sorted.length < 2) {
-                showToast('Marca al menos 2 puntos primero');
+                showToast('Mark at least 2 points first');
                 return;
             }
             const cleanPoints = sorted.map(p => ({ az: Number(p.az.toFixed(1)), alt: Number(Math.max(0, p.alt).toFixed(1)) }));
-            localStorage.setItem(DWARF_HORIZON_KEY, JSON.stringify(cleanPoints));
-            localStorage.setItem(DWARF_MAPPER_KEY, generateHorizonText());
+            localStorage.setItem(PLANNER_HORIZON_KEY, JSON.stringify(cleanPoints));
+            localStorage.setItem(PLANNER_MAPPER_KEY, generateHorizonText());
             window.location.href = './index.html';
         }
 
         function downloadHorizonFile() {
-            if (state.points.length < 2) return showToast('Marca al menos 2 puntos');
+            if (state.points.length < 2) return showToast('Mark at least 2 points first');
             const blob = new Blob([generateHorizonText()], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url; a.download = 'horizon.txt';
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('Descargado horizon.txt');
+            showToast('horizon.txt downloaded');
         }
 
         function copyHorizonToClipboard() {
-            if (!state.points.length) return showToast('No hay puntos');
-            navigator.clipboard?.writeText(generateHorizonText()).then(() => showToast('Copiado'));
+            if (!state.points.length) return showToast('No points to copy');
+            navigator.clipboard?.writeText(generateHorizonText()).then(() => showToast('Copied to clipboard'));
         }
 
         function setupEventListeners() {
             window.addEventListener('resize', resizeCanvases);
             document.getElementById('btn-capture-point').addEventListener('click', captureCurrentPoint);
             document.getElementById('btn-undo-point').addEventListener('click', undoLastPoint);
-            document.getElementById('btn-use-in-dwarf').addEventListener('click', useInDwarfPlanner);
+            document.getElementById('btn-use-in-planner').addEventListener('click', useInPlanner);
 
             document.getElementById('btn-lock-compass').addEventListener('click', (e) => {
                 state.compassLocked = !state.compassLocked;
-                e.currentTarget.textContent = state.compassLocked ? 'Fijada' : 'Fijar';
+                e.currentTarget.textContent = state.compassLocked ? 'Locked' : 'Lock';
                 e.currentTarget.classList.toggle('bg-red-600', state.compassLocked);
                 e.currentTarget.classList.toggle('text-white', state.compassLocked);
                 updateStatusBadge();
             });
 
             document.getElementById('btn-toggle-sim').addEventListener('click', () => {
-                state.isSimMode ? disableSimulationMode() : enableSimulationMode('Simulación manual activa.');
+                state.isSimMode ? disableSimulationMode() : enableSimulationMode('Manual simulator active.');
             });
             document.getElementById('btn-retry-sensors').addEventListener('click', () => {
                 disableSimulationMode(); initCamera(); initSensors();
