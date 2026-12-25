@@ -26,4 +26,4 @@ See the best deep-sky targets for the next 5 nights at a glance—filtered by yo
 3. Tap a target in the Top 10 to inspect its usable window and altitude curve.
 
 ## Support
-If it saves you time under clear skies, you can leave a small voluntary tip on [PayPal.me](https://paypal.me/YOUR_HANDLE).
+If it saves you time under clear skies, you can leave a small voluntary tip on [PayPal.me](https://paypal.me/jormorbru).
